@@ -6,8 +6,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.recall.user.application.OAuthLoginService;
 import com.recall.user.infrastructure.jwt.JwtAuthenticationEntryPoint;
 import com.recall.user.infrastructure.jwt.JwtProvider;
+import com.recall.user.infrastructure.oauth.CustomOAuth2UserService;
+import com.recall.user.infrastructure.oauth.HttpCookieOAuth2AuthorizationRequestRepository;
+import com.recall.user.presentation.OAuth2FailureHandler;
+import com.recall.user.presentation.OAuth2SuccessHandler;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -21,6 +26,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,14 +34,19 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 보안 설정과 JWT 필터가 함께 동작하는지 확인합니다 (docs/API_SPEC.md §2 "로그인하지 않은 API 요청").
+ * 보안 설정과 JWT 필터가 함께 동작하는지 확인합니다 (docs/API_SPEC.md "인증").
  *
  * <p>테스트용 Controller로 인증이 필요한 경로와 허용 경로를 만들고, 401 응답이 {@code { code, message, details }} 모양인지 봅니다.
  */
 @WebMvcTest(controllers = SecurityConfigTest.TestController.class)
 @Import({SecurityConfig.class, JwtProvider.class, JwtAuthenticationEntryPoint.class, ClockConfig.class,
-        SecurityConfigTest.TestController.class})
+        HttpCookieOAuth2AuthorizationRequestRepository.class, CustomOAuth2UserService.class,
+        OAuth2SuccessHandler.class, OAuth2FailureHandler.class, SecurityConfigTest.TestController.class})
 class SecurityConfigTest {
+
+    // 소셜 로그인 성공 처리가 부르는 서비스. 이 테스트는 JWT 필터와 경로 허용만 보므로 Mock으로 둔다 (DB 없는 슬라이스 테스트)
+    @MockitoBean
+    private OAuthLoginService oauthLoginService;
 
     @Autowired
     private MockMvc mockMvc;

@@ -96,7 +96,7 @@ com.recall
 | domain | Entity, enum, VO, 도메인 서비스(계산 규칙), Repository 인터페이스, 외부 연동 인터페이스, ErrorCode | 같은 도메인의 domain |
 | infrastructure | Spring Data 인터페이스, 외부 연동 구현(OAuth, JWT) | 같은 도메인의 domain |
 
-- `global`은 모든 계층에서 쓸 수 있다. `SecurityConfig`만 필터 체인을 조립하려고 `user/infrastructure`의 클래스를 직접 가져온다.
+- `global`은 모든 계층에서 쓸 수 있다. `SecurityConfig`만 필터 체인을 조립하려고 `user/infrastructure`와 `user/presentation`(소셜 로그인 성공·실패 처리기)의 클래스를 직접 가져온다.
 - 다른 도메인의 Entity와 Repository를 직접 쓰지 않는다.
 - 다른 도메인의 Entity는 id(Long)로만 가리킨다. `@ManyToOne`은 같은 도메인 안에서만 쓴다. 패키지 사이에 JPA 연관관계가 생기면 한 도메인의 Entity를 바꿀 때 다른 담당자의 코드가 깨지기 때문이다. 외래 키는 DB에 모두 건다.
 - UseCase 인터페이스는 구현이 둘 이상일 때만 둔다.

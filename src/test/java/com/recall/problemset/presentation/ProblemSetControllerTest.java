@@ -2,12 +2,15 @@ package com.recall.problemset.presentation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.recall.TestcontainersConfiguration;
+import com.recall.problemset.application.dto.UploadProblemSetRequest;
+import jakarta.persistence.EntityManager;
 import com.recall.problemset.domain.ProblemSet;
 import com.recall.problemset.domain.ProblemSetRepository;
 import com.recall.problemset.domain.Question;
@@ -36,7 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 문제집 업로드·보관함 목록 API를 확인합니다 (docs/API_SPEC.md §4). 구성원 확인은 study의 실제 계약을 거치도록 스터디·구성원 행을
+ * 문제집 보관함 API(업로드, 목록, 상세, 삭제)와 만들기 안내를 확인합니다 (docs/API_SPEC.md "문제집"). 구성원 확인은 study의 실제 계약을 거치도록 스터디·구성원 행을
  * DB에 직접 넣습니다. 테스트마다 롤백됩니다.
  */
 @Import(TestcontainersConfiguration.class)
@@ -61,6 +64,8 @@ class ProblemSetControllerTest {
     private JdbcTemplate jdbcTemplate;
     @Autowired
     private Clock clock;
+    @Autowired
+    private EntityManager entityManager;
 
     private User member;
     private long studyId;
@@ -147,7 +152,7 @@ class ProblemSetControllerTest {
 
     @Test
     void nonJsonContentTypeIsUnsupportedMediaType() throws Exception {
-        // 본문을 직접 읽어도 다른 API와 같이 415 (docs/API_SPEC.md §0.4)
+        // 본문을 직접 읽어도 다른 API와 같이 415 (docs/API_SPEC.md "오류 응답")
         String body = json(Map.of("title", "제목", "questions", List.of(question("q", "a", "c"))));
         mockMvc.perform(post("/api/studies/{id}/problem-sets", studyId)
                         .header(HttpHeaders.AUTHORIZATION, bearer(member))
@@ -235,6 +240,110 @@ class ProblemSetControllerTest {
         mockMvc.perform(get("/api/studies/{id}/problem-sets", studyId).header(HttpHeaders.AUTHORIZATION, bearer(member)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void detailShowsQuestionsInOrderWithoutAnswersEvenToUploader() throws Exception {
+        ProblemSet problemSet = saveProblemSet(studyId, member.getId(), "운영체제 3장", 2);
+
+        mockMvc.perform(get("/api/problem-sets/{id}", problemSet.getId()).header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(problemSet.getId()))
+                .andExpect(jsonPath("$.title").value("운영체제 3장"))
+                .andExpect(jsonPath("$.uploaderNickname").value("준호"))
+                .andExpect(jsonPath("$.questions", hasSize(2)))
+                .andExpect(jsonPath("$.questions[0].order").value(1))
+                .andExpect(jsonPath("$.questions[0].question").value("질문1"))
+                .andExpect(jsonPath("$.questions[1].order").value(2))
+                .andExpect(jsonPath("$.questions[0].id").isNumber())
+                // 올린 사람에게도 정답과 O 기준은 내려주지 않는다
+                .andExpect(jsonPath("$.questions[0].answer").doesNotExist())
+                .andExpect(jsonPath("$.questions[0].criterion").doesNotExist())
+                .andExpect(jsonPath("$.questions[0].modelAnswer").doesNotExist());
+    }
+
+    @Test
+    void detailAndDeleteOfOtherStudyIsForbiddenAndMissingIsNotFound() throws Exception {
+        User outsider = newUser("외부인");
+        insertMember(insertStudy(), outsider.getId());
+        ProblemSet problemSet = saveProblemSet(studyId, member.getId(), "제목", 1);
+
+        mockMvc.perform(get("/api/problem-sets/{id}", problemSet.getId()).header(HttpHeaders.AUTHORIZATION, bearer(outsider)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("NOT_STUDY_MEMBER"));
+        mockMvc.perform(delete("/api/problem-sets/{id}", problemSet.getId()).header(HttpHeaders.AUTHORIZATION, bearer(outsider)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("NOT_STUDY_MEMBER"));
+        mockMvc.perform(get("/api/problem-sets/{id}", Long.MAX_VALUE).header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        mockMvc.perform(delete("/api/problem-sets/{id}", Long.MAX_VALUE).header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        assertThat(countProblemSets(studyId)).isOne();
+    }
+
+    @Test
+    void uploaderDeletesProblemSetAndItsQuestions() throws Exception {
+        ProblemSet problemSet = saveProblemSet(studyId, member.getId(), "지울 문제집", 3);
+        ProblemSet other = saveProblemSet(studyId, member.getId(), "남길 문제집", 1);
+
+        mockMvc.perform(delete("/api/problem-sets/{id}", problemSet.getId()).header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isNoContent());
+
+        entityManager.flush();
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM question WHERE problem_set_id = ?", Integer.class,
+                problemSet.getId())).isZero();
+        assertThat(questionRepository.findAllWithProblemSetByProblemSetId(other.getId())).hasSize(1);
+        mockMvc.perform(get("/api/studies/{id}/problem-sets", studyId).header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(other.getId()));
+    }
+
+    @Test
+    void onlyUploaderCanDeleteAndNotWhileInUse() throws Exception {
+        User another = newUser("하은");
+        insertMember(studyId, another.getId());
+        ProblemSet problemSet = saveProblemSet(studyId, member.getId(), "제목", 1);
+
+        mockMvc.perform(delete("/api/problem-sets/{id}", problemSet.getId()).header(HttpHeaders.AUTHORIZATION, bearer(another)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("NOT_UPLOADER"));
+
+        problemSet.markInUse();
+        mockMvc.perform(delete("/api/problem-sets/{id}", problemSet.getId()).header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PROBLEM_SET_IN_USE"));
+        entityManager.flush();
+        assertThat(countProblemSets(studyId)).isOne();
+    }
+
+    @Test
+    void guideHasPromptFormatAndUploadableExample() throws Exception {
+        String response = mockMvc.perform(get("/api/guides/problem-set").header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.prompt").isString())
+                .andExpect(jsonPath("$.format").isString())
+                .andExpect(jsonPath("$.example.title").isString())
+                .andExpect(jsonPath("$.example.questions[0].question").isString())
+                .andExpect(jsonPath("$.example.questions[0].answer").isString())
+                .andExpect(jsonPath("$.example.questions[0].criterion").isString())
+                .andReturn().getResponse().getContentAsString();
+
+        var guide = jsonMapper.readTree(response);
+        // 안내의 제한 값이 실제 검증과 같다 (1MB는 컨트롤러 값)
+        assertThat(ProblemSetController.MAX_UPLOAD_BYTES).isEqualTo(1024 * 1024);
+        assertThat(guide.get("format").asString()).contains("100자", "1~200개", "65,535바이트", "1MB");
+        assertThat(guide.get("prompt").asString()).contains("1~200개", "100자");
+        // 예시는 그대로 올릴 수 있다
+        String example = jsonMapper.writeValueAsString(
+                jsonMapper.treeToValue(guide.get("example"), UploadProblemSetRequest.class));
+        upload(member, studyId, example).andExpect(status().isCreated());
+    }
+
+    @Test
+    void guideNeedsLogin() throws Exception {
+        mockMvc.perform(get("/api/guides/problem-set")).andExpect(status().isUnauthorized());
     }
 
     private ResultActions upload(User user, long studyId, String body) throws Exception {

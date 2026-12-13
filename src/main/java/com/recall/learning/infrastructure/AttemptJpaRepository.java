@@ -4,6 +4,7 @@ import com.recall.learning.domain.Attempt;
 import com.recall.learning.domain.AttemptRepository;
 import com.recall.learning.domain.FirstAttemptCount;
 import com.recall.learning.domain.FirstAttemptStart;
+import com.recall.learning.domain.GradedFirstAnswer;
 import com.recall.learning.domain.MemberCompletedCount;
 import com.recall.learning.domain.OpenAttemptSummary;
 import java.util.Collection;
@@ -52,6 +53,19 @@ interface AttemptJpaRepository extends JpaRepository<Attempt, Long>, AttemptRepo
             group by a.userId
             """)
     List<MemberCompletedCount> countGradedFirstAttemptsByUser(@Param("questionIds") Collection<Long> questionIds,
+            @Param("userIds") Collection<Long> userIds);
+
+    @Override
+    @Query("""
+            select new com.recall.learning.domain.GradedFirstAnswer(
+                a.userId, a.answer, a.confidence, a.result, a.criterionSnapshot)
+            from Attempt a
+            where a.questionId = :questionId
+              and a.userId in :userIds
+              and a.firstFlag = 1
+              and a.status = com.recall.learning.domain.AttemptStatus.GRADED
+            """)
+    List<GradedFirstAnswer> findGradedFirstAnswers(@Param("questionId") Long questionId,
             @Param("userIds") Collection<Long> userIds);
 
     @Override

@@ -17,7 +17,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
- * 보안 설정입니다 (docs/API_SPEC.md §0.2, §2).
+ * 보안 설정입니다 (docs/API_SPEC.md "인증").
  *
  * <ul>
  *   <li>세션을 쓰지 않고(STATELESS) 요청마다 JWT로 인증합니다. 쿠키가 아닌 헤더로 인증하므로 CSRF는 끕니다.</li>

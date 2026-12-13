@@ -22,13 +22,13 @@ Java 21, Spring Boot 4, Spring Data JPA, Spring Security(OAuth 2.0 + JWT), MySQL
 JDK 21과 Docker가 필요합니다. 명령은 프로젝트 루트에서 실행합니다.
 
 ```bash
-cp .env.example .env          # DB_USERNAME(root 제외), DB_PASSWORD, MYSQL_ROOT_PASSWORD, JWT_SECRET 입력
+cp .env.example .env          # DB_USERNAME(root 제외), DB_PASSWORD, MYSQL_ROOT_PASSWORD, JWT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET 입력
 docker compose up -d --wait   # MySQL
 ./gradlew bootRun             # local 프로필, http://localhost:8080
 ./gradlew build               # 테스트 포함 (Testcontainers)
 ```
 
-- `JWT_SECRET`은 32바이트 이상이어야 합니다(`openssl rand -base64 48`). 없으면 애플리케이션이 뜨지 않습니다.
+- `JWT_SECRET`은 32바이트 이상이어야 합니다(`openssl rand -base64 48`). 없으면 애플리케이션이 뜨지 않습니다. `GOOGLE_CLIENT_ID`·`GOOGLE_CLIENT_SECRET`도 비어 있으면 뜨지 않습니다(값은 팀에서 공유).
 - 로컬 MySQL 없이 실행: `./gradlew bootTestRun`
 - 마이그레이션을 고쳐 Flyway 체크섬 오류가 나면 `docker compose down -v`로 DB를 새로 만듭니다.
 - IntelliJ: Active profiles `local`, Working directory는 프로젝트 루트

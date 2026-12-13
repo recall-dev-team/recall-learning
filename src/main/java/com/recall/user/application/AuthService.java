@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 로그인 토큰 발급·재발급·폐기를 맡습니다 (docs/API_SPEC.md §0.2, §2). 개발용 로그인과 OAuth 로그인이 같은 발급 로직을 씁니다.
+ * 로그인 토큰 발급·재발급·폐기를 맡습니다 (docs/API_SPEC.md "인증"). 개발용 로그인과 OAuth 로그인이 같은 발급 로직을 씁니다.
  */
 @Service
 public class AuthService {
@@ -134,7 +134,7 @@ public class AuthService {
     private TokenIssueResult login(User user) {
         LocalDateTime now = LocalDateTime.now(clock);
         user.recordLogin(now);
-        // 만료된 토큰이 쌓이지 않도록 로그인할 때 그 사용자 것을 함께 지운다 (docs/ERD.md §3.1)
+        // 만료된 토큰이 쌓이지 않도록 로그인할 때 그 사용자 것을 함께 지운다
         refreshTokenRepository.purgeExpiredTokens(user.getId(), now);
 
         String refreshToken = newRefreshToken();

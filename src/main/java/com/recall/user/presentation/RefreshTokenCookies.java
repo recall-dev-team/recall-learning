@@ -5,7 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseCookie;
 
 /**
- * Refresh Token 쿠키를 만듭니다 (docs/API_SPEC.md §0.2).
+ * Refresh Token 쿠키를 만듭니다 (docs/API_SPEC.md "인증").
  *
  * <p>HttpOnly라 자바스크립트가 읽을 수 없고(XSS로 탈취되지 않음), {@code Path=/api/auth}라 refresh·logout 요청에만 붙습니다.
  */

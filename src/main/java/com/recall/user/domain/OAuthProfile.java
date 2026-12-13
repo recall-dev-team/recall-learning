@@ -6,10 +6,10 @@ import java.util.Objects;
 
 /**
  * 제공자 프로필에서 꺼낸 값. 제공자마다 다른 응답 모양은 infrastructure의 {@code OAuthAttributes}가 이 모양으로 바꿉니다
- * (docs/ERD.md §3.2). 서비스 코드는 제공자를 몰라도 됩니다.
+ * (docs/DOMAIN_RULES.md "회원"). 서비스 코드는 제공자를 몰라도 됩니다.
  *
  * <p>Spring Security의 인증 정보({@code OAuth2User})에는 이 값을 속성 Map으로 담아 넘깁니다. infrastructure(만드는 쪽)와
- * presentation(꺼내는 쪽)이 서로를 모르고 이 클래스만 알도록 Map 변환을 여기에 둡니다 (docs/ARCHITECTURE.md §4).
+ * presentation(꺼내는 쪽)이 서로를 모르고 이 클래스만 알도록 Map 변환을 여기에 둡니다 (docs/CONVENTIONS.md "계층").
  *
  * @param email 제공자가 주지 않으면 {@code null}
  * @param name  닉네임 초기값. 없으면 {@code null}

@@ -35,8 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /**
- * Google 로그인 흐름 중 제공자를 부르지 않고 확인할 수 있는 부분입니다 (docs/API_SPEC.md §2): 제공자로 보내기(①②), 실패 처리,
- * 성공 처리(⑤ 쿠키 → ⑥ refresh). 실제 Google과 주고받는 ③④는 수동으로 확인합니다.
+ * Google 로그인 흐름 중 제공자를 부르지 않고 확인할 수 있는 부분입니다 (docs/API_SPEC.md "인증"): 제공자로 보내기, 실패 처리,
+ * 성공 처리(쿠키 → refresh). 실제 Google과 주고받는 부분(코드 교환, 프로필 조회)은 수동으로 확인합니다.
  */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -143,7 +143,7 @@ class GoogleOAuthLoginTest {
         String setCookie = response.getHeader(HttpHeaders.SET_COOKIE);
         assertThat(setCookie).startsWith("refresh_token=").contains("HttpOnly", "Path=/api/auth", "SameSite=Lax");
 
-        // ⑥ 화면이 이 쿠키로 Access Token을 받는다
+        // /login/success 화면이 이 쿠키로 Access Token을 받는다
         String refreshToken = setCookie.substring("refresh_token=".length(), setCookie.indexOf(';'));
         mockMvc.perform(post("/api/auth/refresh").cookie(new Cookie("refresh_token", refreshToken)))
                 .andExpect(status().isOk())

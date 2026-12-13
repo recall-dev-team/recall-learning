@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 내 정보와 소셜 로그인 사용자 등록을 다룹니다 (docs/API_SPEC.md §2, docs/ERD.md §3.2).
+ * 내 정보와 소셜 로그인 사용자 등록을 다룹니다 (docs/API_SPEC.md "인증", docs/DOMAIN_RULES.md "회원").
  */
 @Service
 public class UserService {
@@ -37,7 +37,7 @@ public class UserService {
      *
      * <p>같은 계정이 동시에 처음 로그인하면 둘 중 하나는 고유 제약 위반({@code DataIntegrityViolationException})으로 이
      * 트랜잭션이 롤백됩니다. {@link OAuthLoginService}가 트랜잭션 밖에서 잡아 이 메서드를 한 번 더 부르면 새 트랜잭션에서 먼저
-     * 만들어진 사용자를 찾습니다 (docs/API_SPEC.md §2).
+     * 만들어진 사용자를 찾습니다 (docs/API_SPEC.md "인증").
      *
      * @return 사용자 id
      */
@@ -63,7 +63,7 @@ public class UserService {
     }
 
     /**
-     * 내 정보와 소속 스터디. 소속 스터디는 study의 읽기 계약으로 채웁니다 (docs/ARCHITECTURE.md §6).
+     * 내 정보와 소속 스터디. 소속 스터디는 study의 읽기 계약으로 채웁니다 (docs/CONVENTIONS.md "도메인 간 계약").
      *
      * @throws BusinessException 토큰의 사용자가 DB에 없으면 404 {@code NOT_FOUND}
      */

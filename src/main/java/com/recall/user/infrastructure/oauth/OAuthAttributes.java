@@ -7,7 +7,7 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 
 /**
- * 제공자별 프로필 응답을 {@link OAuthProfile}로 바꿉니다 (docs/ERD.md §3.2). 서비스 코드는 제공자를 몰라도 됩니다.
+ * 제공자별 프로필 응답을 {@link OAuthProfile}로 바꿉니다 (docs/DOMAIN_RULES.md "회원"). 서비스 코드는 제공자를 몰라도 됩니다.
  *
  * <p>P0는 Google만 있습니다. Naver·Kakao(P1)는 여기에 변환만 더합니다.
  */

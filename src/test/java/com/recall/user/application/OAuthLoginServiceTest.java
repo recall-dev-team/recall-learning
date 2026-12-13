@@ -23,7 +23,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * 소셜 로그인 사용자 찾기·만들기와 토큰 발급을 실제 DB로 확인합니다 (docs/ERD.md §3.2, docs/API_SPEC.md §2). 트랜잭션 경계와 동시 첫
+ * 소셜 로그인 사용자 찾기·만들기와 토큰 발급을 실제 DB로 확인합니다 (docs/DOMAIN_RULES.md "회원", docs/API_SPEC.md "인증"). 트랜잭션 경계와 동시 첫
  * 로그인을 보려고 테스트 트랜잭션 없이 실행하고 끝나면 지웁니다.
  */
 @Import(TestcontainersConfiguration.class)

@@ -13,7 +13,7 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.stereotype.Component;
 
 /**
- * 소셜 로그인 성공 처리 (docs/API_SPEC.md §2 로그인 흐름 ④⑤).
+ * 소셜 로그인 성공 처리 (docs/API_SPEC.md "인증"의 로그인 흐름).
  *
  * <p>Spring Security가 HTTP 요청에서 부르는 입구라 컨트롤러와 같은 presentation에 둡니다. 사용자를 찾거나 만들고 토큰을
  * 발급한 뒤, Refresh Token을 HttpOnly 쿠키로 심고 프론트엔드의 {@code /login/success}로 보냅니다. Access Token은 주소에 붙이지
@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
-    /** 프론트엔드의 로그인 성공 화면 (10-1). 같은 주소(Vite proxy, Nginx)라 경로만 씁니다. */
+    /** 프론트엔드의 로그인 성공 화면. 같은 주소(Vite proxy, Nginx)라 경로만 씁니다. */
     static final String SUCCESS_PATH = "/login/success";
 
     private final OAuthLoginService oauthLoginService;

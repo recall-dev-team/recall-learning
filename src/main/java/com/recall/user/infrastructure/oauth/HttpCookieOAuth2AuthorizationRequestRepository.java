@@ -18,9 +18,9 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * OAuth 진행 중 상태(로그인 요청 정보와 {@code state})를 세션 대신 쿠키에 저장합니다 (docs/API_SPEC.md §2).
+ * OAuth 진행 중 상태(로그인 요청 정보와 {@code state})를 세션 대신 쿠키에 저장합니다 (docs/API_SPEC.md "인증").
  *
- * <p>Spring Security는 제공자로 보낼 때(①②) 만든 요청 정보를 돌아올 때(③) 꺼내 {@code state}를 비교합니다. 기본 구현은 세션에
+ * <p>Spring Security는 제공자로 보낼 때 만든 요청 정보를 돌아올 때 꺼내 {@code state}를 비교합니다. 기본 구현은 세션에
  * 저장하지만 이 서버는 세션을 쓰지 않으므로(STATELESS) 쿠키에 둡니다.
  *
  * <p>쿠키는 사용자가 바꿀 수 있는 값이라 Java 직렬화(역직렬화 공격 위험) 대신 필요한 필드만 JSON으로 저장하고, 읽지 못하면 없는

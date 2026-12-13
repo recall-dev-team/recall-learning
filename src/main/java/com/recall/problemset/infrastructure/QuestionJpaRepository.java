@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -28,4 +29,9 @@ interface QuestionJpaRepository extends JpaRepository<Question, Long>, QuestionR
     @Query("select new com.recall.problemset.domain.QuestionCount(q.problemSet.id, count(q)) from Question q"
             + " where q.problemSet.id in :problemSetIds group by q.problemSet.id")
     List<QuestionCount> countByProblemSetIds(@Param("problemSetIds") Collection<Long> problemSetIds);
+
+    @Override
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from Question q where q.problemSet.id = :problemSetId")
+    int deleteByProblemSetId(@Param("problemSetId") Long problemSetId);
 }

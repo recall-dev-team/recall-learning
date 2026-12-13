@@ -22,6 +22,16 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
 - 로그아웃 뒤에도 발급된 Access Token은 만료까지 유효하다. 블랙리스트는 두지 않는다.
 - CSRF 보호는 끈다.
 
+로그인 흐름 (Google):
+
+1. 화면의 로그인 버튼이 `/oauth2/authorization/google`로 페이지를 이동한다(`fetch`로 부르지 않는다).
+2. 제공자가 `/login/oauth2/code/google`로 돌려보내면 서버가 사용자를 찾거나 만들고 Refresh Token 쿠키를 심는다.
+3. 성공하면 `/login/success`로, 실패하거나 동의를 취소하면 `/login?error`로 보낸다. 주소에는 토큰을 붙이지 않는다.
+4. `/login/success` 화면이 `POST /api/auth/refresh`를 불러 Access Token을 받는다.
+
+- 프론트엔드 개발 서버와 배포 서버는 `/api`와 함께 `/oauth2`, `/login/oauth2`도 Spring으로 넘긴다.
+- 제공자 콘솔에 등록하는 돌아오는 주소는 브라우저가 보는 주소 기준이다(개발 `http://localhost:5173/login/oauth2/code/google`).
+
 ## 오류 응답
 
 ```json

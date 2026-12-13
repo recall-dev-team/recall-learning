@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
 /**
- * 오늘의 학습 권장량 계산입니다 (docs/API_SPEC.md §0.1 남은 일수, §6 권장량).
+ * 오늘의 학습 권장량 계산입니다 (docs/DOMAIN_RULES.md "공통"의 남은 일수, "개인 학습"의 권장량).
  *
  * <p>권장량은 오늘 아침 기준 남은 수({@code startRemaining})로 나누므로, 오늘 문제를 풀어도 하루 동안 바뀌지 않습니다.
  */

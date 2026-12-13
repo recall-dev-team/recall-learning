@@ -23,7 +23,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/** 제출과 채점 규칙을 실제 MySQL과 고정 Clock으로 확인합니다 (docs/API_SPEC.md §6, §9). */
+/** 제출과 채점 규칙을 실제 MySQL과 고정 Clock으로 확인합니다 (docs/API_SPEC.md "개인 학습", docs/DOMAIN_RULES.md "개인 학습"). */
 class AttemptServiceTest extends LearningIntegrationTest {
 
     @Autowired

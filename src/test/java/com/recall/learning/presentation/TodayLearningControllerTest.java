@@ -20,7 +20,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** {@code GET /api/learning/today}의 JSON 모양과 오류 코드를 확인합니다 (docs/API_SPEC.md §6). 기본 시각은 2026-12-13 10:00 KST. */
+/**
+ * {@code GET /api/learning/today}의 JSON 모양과 오류 코드를 확인합니다 (docs/API_SPEC.md "GET /api/learning/today").
+ * 기본 시각은 2026-12-13 10:00 KST.
+ */
 class TodayLearningControllerTest extends LearningIntegrationTest {
 
     @Autowired

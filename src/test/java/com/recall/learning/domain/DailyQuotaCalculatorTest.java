@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 
-/** 남은 일수와 권장량 계산 (docs/API_SPEC.md §0.1, §6). */
+/** 남은 일수와 권장량 계산 (docs/DOMAIN_RULES.md "공통", "개인 학습"). */
 class DailyQuotaCalculatorTest {
 
     @Test

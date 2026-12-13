@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * 오늘의 학습 계산을 실제 MySQL과 고정 Clock으로 확인합니다 (docs/API_SPEC.md §6, §9).
+ * 오늘의 학습 계산을 실제 MySQL과 고정 Clock으로 확인합니다 (docs/API_SPEC.md "개인 학습", docs/DOMAIN_RULES.md "개인 학습").
  * 기본 시각은 2026-12-13 10:00 KST이고, 모임 범위({@code OpenRangeReader})와 문제 정보({@code QuestionReader})는 가짜입니다.
  */
 class TodayLearningServiceTest extends LearningIntegrationTest {

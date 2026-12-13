@@ -32,7 +32,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 풀이 제출, 조회, 채점 (docs/API_SPEC.md §6).
+ * 풀이 제출, 조회, 채점 (docs/API_SPEC.md "개인 학습").
  *
  * <p>고유 제약 위반은 트랜잭션이 끝난 뒤에만 응답 코드로 바꿀 수 있어(위반이 난 트랜잭션과 영속성 컨텍스트는 더 쓸 수 없음),
  * 저장 트랜잭션을 {@link TransactionTemplate}으로 감싸고 그 밖에서 예외를 잡습니다.

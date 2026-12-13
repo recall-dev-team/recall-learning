@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 풀이 조회와 채점입니다 (docs/API_SPEC.md §6). 본인의 풀이만 다룹니다. */
+/** 풀이 조회와 채점입니다 (docs/API_SPEC.md "개인 학습"). 본인의 풀이만 다룹니다. */
 @RestController
 @RequestMapping("/api/attempts")
 public class AttemptController {

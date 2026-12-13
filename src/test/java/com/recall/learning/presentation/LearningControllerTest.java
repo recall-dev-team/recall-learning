@@ -24,7 +24,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** {@code POST /api/learning/questions/{questionId}/attempts}의 응답 모양과 오류 코드를 확인합니다 (docs/API_SPEC.md §6). */
+/**
+ * {@code POST /api/learning/questions/{questionId}/attempts}의 응답 모양과 오류 코드를 확인합니다
+ * (docs/API_SPEC.md "POST /api/learning/questions/{questionId}/attempts").
+ */
 class LearningControllerTest extends LearningIntegrationTest {
 
     @Autowired

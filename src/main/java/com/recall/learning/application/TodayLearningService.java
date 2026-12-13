@@ -36,11 +36,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 오늘의 학습 (docs/API_SPEC.md §6, 기획서 6.5). 자정 일괄 갱신 없이 요청할 때마다 한국 시간 기준으로 계산합니다.
+ * 오늘의 학습 (docs/API_SPEC.md "개인 학습", docs/DOMAIN_RULES.md "개인 학습").
+ * 자정 일괄 갱신 없이 요청할 때마다 한국 시간 기준으로 계산합니다.
  *
  * <p>"풀었다"는 첫 답안을 냈다는 뜻입니다. 채점 전 풀이도 푼 것으로 보며, 그런 문제는 {@code unfinishedAttempts}로만 나옵니다.
  *
- * <p>문제 하나는 한 모임의 범위에만 들어가므로({@code meeting_question (question_id)} 고유 제약, docs/ERD.md §5)
+ * <p>문제 하나는 한 모임의 범위에만 들어가므로({@code meeting_question (question_id)} 고유 제약, docs/ERD.md "고유 제약")
  * 같은 문제가 {@code newLearning}과 {@code carryOver}에 함께 나오지 않습니다.
  */
 @Service

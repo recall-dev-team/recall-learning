@@ -3,6 +3,10 @@ package com.recall.global.config;
 import com.recall.user.infrastructure.jwt.JwtAuthenticationEntryPoint;
 import com.recall.user.infrastructure.jwt.JwtAuthenticationFilter;
 import com.recall.user.infrastructure.jwt.JwtProvider;
+import com.recall.user.infrastructure.oauth.CustomOAuth2UserService;
+import com.recall.user.infrastructure.oauth.HttpCookieOAuth2AuthorizationRequestRepository;
+import com.recall.user.presentation.OAuth2FailureHandler;
+import com.recall.user.presentation.OAuth2SuccessHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -13,13 +17,15 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
- * 보안 설정입니다 (docs/API_SPEC.md §0.2, §2).
+ * 보안 설정입니다 (docs/API_SPEC.md "인증").
  *
  * <ul>
  *   <li>세션을 쓰지 않고(STATELESS) 요청마다 JWT로 인증합니다. 쿠키가 아닌 헤더로 인증하므로 CSRF는 끕니다.</li>
  *   <li>허용: {@code /api/auth/refresh}(Refresh Token 쿠키로 인증), OAuth 로그인 경로, {@code /error},
  *       {@code /dev/**}({@code local} 프로필에서만). 나머지는 로그인이 필요합니다.</li>
  *   <li>로그인하지 않은 요청은 {@link JwtAuthenticationEntryPoint}가 401 JSON으로 응답합니다.</li>
+ *   <li>소셜 로그인({@code oauth2Login}): 진행 상태는 세션 대신 쿠키, 성공하면 Refresh Token 쿠키를 심고 {@code /login/success}로,
+ *       실패하면 {@code /login?error}로 보냅니다.</li>
  * </ul>
  */
 @Configuration(proxyBeanMethods = false)
@@ -36,6 +42,10 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    JwtProvider jwtProvider,
                                                    JwtAuthenticationEntryPoint authenticationEntryPoint,
+                                                   HttpCookieOAuth2AuthorizationRequestRepository authorizationRequestRepository,
+                                                   CustomOAuth2UserService oauth2UserService,
+                                                   OAuth2SuccessHandler oauth2SuccessHandler,
+                                                   OAuth2FailureHandler oauth2FailureHandler,
                                                    Environment environment) throws Exception {
         boolean localProfile = environment.matchesProfiles("local");
 
@@ -54,13 +64,13 @@ public class SecurityConfig {
                     }
                     authorize.anyRequest().authenticated();
                 })
+                .oauth2Login(oauth2 -> oauth2
+                        .authorizationEndpoint(endpoint -> endpoint
+                                .authorizationRequestRepository(authorizationRequestRepository))
+                        .userInfoEndpoint(userInfo -> userInfo.userService(oauth2UserService))
+                        .successHandler(oauth2SuccessHandler)
+                        .failureHandler(oauth2FailureHandler))
                 .addFilterBefore(new JwtAuthenticationFilter(jwtProvider), UsernamePasswordAuthenticationFilter.class);
-
-        // TODO(소셜 로그인 작업): oauth2Login 설정
-        //  - authorizationEndpoint: 쿠키에 저장하는 HttpCookieOAuth2AuthorizationRequestRepository (STATELESS라 세션 대신)
-        //  - userInfoEndpoint: CustomOAuth2UserService
-        //  - successHandler: OAuth2SuccessHandler (Refresh Token 쿠키를 심고 /login/success로 보냄)
-        //  - failureHandler: OAuth2FailureHandler (로그인 화면으로 ?error)
         return http.build();
     }
 }

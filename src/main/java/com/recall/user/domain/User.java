@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
 /**
- * 회원입니다 (docs/ERD.md §3.2). 사용자를 찾는 기준은 (provider, providerId)이고, 이메일은 쓰지 않습니다.
+ * 회원입니다 (docs/DOMAIN_RULES.md "회원"). 사용자를 찾는 기준은 (provider, providerId)이고, 이메일은 쓰지 않습니다.
  *
  * <p>{@code user}가 MySQL 예약어라 테이블 이름은 {@code users}입니다.
  */
@@ -46,6 +46,11 @@ public class User extends BaseEntity {
     /** 처음 로그인(=가입)한 사용자를 만듭니다. */
     public static User create(Provider provider, String providerId, String email, String nickname, LocalDateTime now) {
         return new User(provider, providerId, email, nickname, now);
+    }
+
+    /** 소셜 로그인할 때마다 제공자가 준 이메일로 바꿉니다. 닉네임은 바꾸지 않습니다 (docs/DOMAIN_RULES.md "회원"). */
+    public void updateEmail(String email) {
+        this.email = email;
     }
 
     /** 로그인할 때마다 마지막 로그인 시각을 남깁니다. */

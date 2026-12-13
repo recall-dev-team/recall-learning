@@ -1,0 +1,59 @@
+# 배포 서버용 구성입니다: nginx(80, 443) → app(8080) → mysql. app과 mysql은 밖으로 포트를 열지 않습니다.
+# 준비: 이 폴더의 .env.example을 .env로 복사해 값을 채우고(chmod 600), 인증서를 먼저 받습니다.
+#   sudo certbot certonly --standalone -d <SERVER_NAME>
+# 실행: 이 폴더에서 docker compose up -d --build
+name: recall-learning-prod
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:?.env에 DB_NAME을 채우세요}
+      MYSQL_USER: ${DB_USERNAME:?.env에 DB_USERNAME을 채우세요}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD를 채우세요}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?.env에 MYSQL_ROOT_PASSWORD를 채우세요}
+      TZ: Asia/Seoul
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: ..
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?.env에 JWT_SECRET을 채우세요}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?.env에 GOOGLE_CLIENT_ID를 채우세요}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?.env에 GOOGLE_CLIENT_SECRET을 채우세요}
+      # 2GB 서버에서 MySQL과 함께 띄우므로 힙을 제한합니다.
+      JAVA_TOOL_OPTIONS: -Xmx512m
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.27
+    restart: unless-stopped
+    environment:
+      SERVER_NAME: ${SERVER_NAME:?.env에 SERVER_NAME을 채우세요}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      # 프론트엔드 빌드 결과를 둘 곳입니다. 비어 있으면 / 는 404입니다.
+      - ./frontend-dist:/usr/share/nginx/html:ro
+    depends_on:
+      - app
+
+volumes:
+  mysql-data:

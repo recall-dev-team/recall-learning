@@ -5,17 +5,17 @@
 ## 기술 스택
 
 Java 21, Spring Boot 4, Spring Data JPA, Spring Security(OAuth 2.0 + JWT), MySQL 8.4, Flyway, JUnit·Mockito·Testcontainers, GitHub Actions.
-프론트엔드는 React + TypeScript(Vite)이며 `frontend/`에 둘 예정입니다.
+프론트엔드는 React입니다.
 
-버전과 의존성은 `build.gradle.kts`가 정본입니다. 초기화 때 정한 버전, JJWT, Lombok, 환경 변수 이름은 팀 확인 전입니다.
+버전과 의존성은 `build.gradle.kts`가 정본입니다.
 
 ## 담당
 
-| 역할 | 패키지 | GitHub |
+| 역할 | 담당 | GitHub |
 | --- | --- | --- |
-| A. 회원·문제집 | `user`, `problemset`, `global`의 공통 예외·보안 설정 | seoyeon-jung |
-| B. 개인 학습·복습 | `learning` | LeahKim-dev |
-| C. 스터디·모임 | `study`, `meeting`, DB 마이그레이션, `BaseEntity`·`JpaAuditingConfig` | tkdgh816 |
+| A. 회원·문제집 | `user`, `problemset`, `global`의 공통 예외·보안 설정, 프론트엔드 공통 환경 | seoyeon-jung |
+| B. 개인 학습·복습 | `learning`, 프로젝트 초기 설정, GitHub 협업 환경, CI/CD, Docker, 배포 | LeahKim-dev |
+| C. 스터디·모임 | `study`, `meeting`, ERD와 DB 마이그레이션, `BaseEntity`·`JpaAuditingConfig`, 테스트 환경, 시연 데이터 | tkdgh816 |
 
 ## 로컬 실행
 
@@ -33,16 +33,14 @@ docker compose up -d --wait   # MySQL
 - 마이그레이션을 고쳐 Flyway 체크섬 오류가 나면 `docker compose down -v`로 DB를 새로 만듭니다.
 - IntelliJ: Active profiles `local`, Working directory는 프로젝트 루트
 - 개발용 로그인: `local` 프로필은 시작할 때 DEV 사용자 4명을 만들고 id를 로그에 남깁니다. `POST /dev/login`에 `{ "userId": 1 }`을 보내 토큰을 받습니다.
-- 프론트엔드 개발 서버(5173)는 Vite proxy로 `/api`, `/oauth2`, `/login/oauth2`, `/dev`를 8080에 넘깁니다.
-
 ## 문서
 
 | 문서 | 내용 |
 | --- | --- |
 | [docs/API_SPEC.md](docs/API_SPEC.md) | API 요청·응답, 인증, 오류 응답 |
-| [docs/DOMAIN_RULES.md](docs/DOMAIN_RULES.md) | 비즈니스 규칙, 미결정 항목 |
-| [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | 협업 규칙, 코드 규칙 |
-| [docs/ERD.md](docs/ERD.md) | 엔티티 관계 |
+| [docs/DOMAIN_RULES.md](docs/DOMAIN_RULES.md) | 비즈니스 규칙 |
+| [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | 협업 규칙, 코드 규칙(패키지 구조와 계층, 도메인 간 계약, 이름, 테스트) |
+| [docs/ERD.md](docs/ERD.md) | 엔티티 관계, 고유 제약 |
 | [AGENTS.md](AGENTS.md) | AI 작업 지침 (`CLAUDE.md`는 이 파일을 불러옵니다) |
 
 서비스 기획, 회의록, 일정은 팀 Notion(비공개)에 있습니다.

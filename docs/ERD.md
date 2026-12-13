@@ -142,3 +142,19 @@ erDiagram
 | problemset | ProblemSet, Question |
 | meeting | Meeting, MeetingQuestion, AgendaItem |
 | learning | Attempt, ReviewState |
+
+## 고유 제약
+
+동시 요청에도 지켜야 하는 규칙을 막는 제약이다. 단순 중복 방지 제약은 마이그레이션에 있다.
+
+| 테이블 | 고유 제약 | 막는 것 | 위반하면 |
+| --- | --- | --- | --- |
+| users | (provider, provider_id) | 같은 계정의 사용자가 두 번 생김 | 먼저 만든 사용자로 로그인 |
+| study_member | (user_id, active_flag) | 한 사람이 두 스터디에 속함 | 규칙 위반 코드 |
+| meeting | (study_id, in_progress_flag) | 스터디에 진행 중인 모임이 둘 | 규칙 위반 코드 |
+| meeting_question | (question_id) | 같은 문제가 두 모임의 범위에 듦 | 규칙 위반 코드 |
+| attempt | (user_id, question_id, first_flag) | 한 사람의 첫 풀이가 둘 | 규칙 위반 코드 |
+| attempt | (user_id, question_id, open_flag) | 한 사람의 채점 전 풀이가 둘 | 규칙 위반 코드 |
+| review_state | (user_id, question_id) | 같은 문제의 복습 상태가 두 행 | 일반 코드 `CONCURRENT_MODIFICATION` |
+
+- `~_flag` 열은 조건에 맞는 행만 1, 나머지는 NULL이다. 고유 제약에서 NULL끼리는 겹치지 않으므로 1인 행만 하나로 제한된다.

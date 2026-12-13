@@ -18,9 +18,9 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
 | Refresh Token | HttpOnly 쿠키 (`Path=/api/auth`, `SameSite=Lax`, 배포 시 `Secure`) | 14일 | Access Token 재발급 |
 
 - Access Token에는 `sub`(User id), `iat`, `exp`만 담는다. 스터디 역할은 바뀔 수 있어 요청마다 서버가 확인한다.
-- Refresh Token은 DB에 SHA-256 해시로 저장한다. 로그아웃하면 지운다. 회전은 P1이다.
+- Refresh Token은 DB에 SHA-256 해시로 저장한다. 로그아웃하면 지운다.
 - 로그아웃 뒤에도 발급된 Access Token은 만료까지 유효하다. 블랙리스트는 두지 않는다.
-- CSRF 보호는 끈다. 일반 API는 헤더로 인증하고, 쿠키를 쓰는 `/api/auth/*`는 `SameSite=Lax`와 같은 출처 배포(Vite proxy, Nginx)로 막는다.
+- CSRF 보호는 끈다.
 
 ## 오류 응답
 
@@ -38,7 +38,7 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
 | 415 | 지원하지 않는 `Content-Type` |
 | 500 | 처리하지 못한 오류. 예외 내용은 응답에 넣지 않는다 |
 
-- 클라이언트는 HTTP 상태가 아니라 `code`로 구분한다. 코드 목록은 `global/error/GlobalErrorCode`와 도메인별 `*ErrorCode`가 정본이고, 아직 구현하지 않은 코드는 DOMAIN_RULES의 해당 규칙에 적는다.
+- 클라이언트는 HTTP 상태가 아니라 `code`로 구분한다. 코드 목록은 `global/error/GlobalErrorCode`와 도메인별 `*ErrorCode`가 정본이다.
 - `CONCURRENT_MODIFICATION`(400)은 다른 요청이 먼저 처리된 경우다. 다시 시도하면 풀리거나 상태에 맞는 `code`가 나온다.
 
 ## 회원
@@ -63,12 +63,6 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
 
 - `study`: 소속 스터디가 없으면 `null`
 - `provider`: 소문자 (`google`, `naver`, `kakao`, `dev`)
-
-### PATCH /api/users/me (P1)
-
-```json
-{ "nickname": "지우" }
-```
 
 ### POST /dev/login
 

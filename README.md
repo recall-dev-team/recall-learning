@@ -1,42 +1,46 @@
 # recall-learning
-복습과 스터디 모임을 연결하는 인출 학습 서비스
 
-> 개발 문서는 항목마다 **확정 / 제안 / 미결정**을 구분해 적습니다. 미결정 항목은 [API 명세 §10](docs/API_SPEC.md#10-정할-것)에 모아 둡니다.
+복습과 스터디 모임을 연결하는 인출 학습 서비스입니다. (개발 기간 2026.12.09 ~ 2026.12.17)
 
-## 개요
+## 기술 스택
 
-| 항목 | 내용 |
-| --- | --- |
-| 개발 기간 | 2026.12.09 ~ 2026.12.17 |
-| 팀 | 백엔드 개발자 3명 |
-| 기술 스택 | Java 21, Spring Boot, Spring Data JPA, MySQL, React ([상세](docs/DEVELOPMENT_SETUP.md#1-기술-스택)) |
-| 작업 보드 | [GitHub Projects — Recall Learning](https://github.com/orgs/recall-dev-team/projects/1) |
+Java 21, Spring Boot 4, Spring Data JPA, Spring Security(OAuth 2.0 + JWT), MySQL 8.4, Flyway, JUnit·Mockito·Testcontainers, GitHub Actions.
+프론트엔드는 React입니다.
 
-## 정보는 어디에 있나요
+버전과 의존성은 `build.gradle.kts`가 정본입니다.
 
-같은 정보를 여러 곳에서 관리하지 않습니다. 아래 표에 적힌 곳이 해당 정보의 정본입니다.
+## 담당
 
-| 위치 | 관리하는 정보 |
-| --- | --- |
-| Notion (팀 내부) | 서비스 기획, 팀 협의 및 의사결정, 팀원과 역할, 개발 일정, 회의록 |
-| GitHub 저장소 | 확정된 개발 명세, 소스 코드, 코드·협업 컨벤션, AI 개발 지침 |
-| GitHub Issue / PR | 작업 단위 정의, 코드 변경과 리뷰 기록 |
-| GitHub Projects | 작업 상태, 담당자, 우선순위, 일정 |
+| 역할 | 담당 | GitHub |
+| --- | --- | --- |
+| A. 회원·문제집 | `user`, `problemset`, `global`의 공통 예외·보안 설정, 프론트엔드 공통 환경 | seoyeon-jung |
+| B. 개인 학습·복습 | `learning`, 프로젝트 초기 설정, GitHub 협업 환경, CI/CD, Docker, 배포 | LeahKim-dev |
+| C. 스터디·모임 | `study`, `meeting`, ERD와 DB 마이그레이션, `BaseEntity`·`JpaAuditingConfig`, 테스트 환경, 시연 데이터 | tkdgh816 |
 
-이 저장소는 **공개 저장소**입니다. Notion 링크, 회의록 원문, 개인 연락처, 비밀번호·API 키 등 민감정보를 커밋하거나 Issue/PR에 적지 않습니다.
+## 로컬 실행
 
-## 개발 문서
+JDK 21과 Docker가 필요합니다. 명령은 프로젝트 루트에서 실행합니다.
+
+```bash
+cp .env.example .env          # DB_USERNAME(root 제외), DB_PASSWORD, MYSQL_ROOT_PASSWORD, JWT_SECRET 입력
+docker compose up -d --wait   # MySQL
+./gradlew bootRun             # local 프로필, http://localhost:8080
+./gradlew build               # 테스트 포함 (Testcontainers)
+```
+
+- `JWT_SECRET`은 32바이트 이상이어야 합니다(`openssl rand -base64 48`). 없으면 애플리케이션이 뜨지 않습니다.
+- 로컬 MySQL 없이 실행: `./gradlew bootTestRun`
+- 마이그레이션을 고쳐 Flyway 체크섬 오류가 나면 `docker compose down -v`로 DB를 새로 만듭니다.
+- IntelliJ: Active profiles `local`, Working directory는 프로젝트 루트
+- 개발용 로그인: `local` 프로필은 시작할 때 DEV 사용자 4명을 만들고 id를 로그에 남깁니다. `POST /dev/login`에 `{ "userId": 1 }`을 보내 토큰을 받습니다.
+## 문서
 
 | 문서 | 내용 |
 | --- | --- |
-| [docs/DEVELOPMENT_SETUP.md](docs/DEVELOPMENT_SETUP.md) | 기술 스택, 초기 설정안, 환경 변수, 실행 방법, CI, 온보딩 (처음이라면 여기부터) |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 패키지 구조, 계층 규칙, 의존 방향, 도메인 간 계약 |
-| [docs/CODE_CONVENTIONS.md](docs/CODE_CONVENTIONS.md) | 파일명 규칙, 도메인별 파일 구성, 테스트 |
-| [docs/API_SPEC.md](docs/API_SPEC.md) | API 요청·응답, 오류 코드, 검증 계획, 미결정 목록 |
-| [docs/ERD.md](docs/ERD.md) | 엔티티, ERD, 고유 제약, 인덱스 |
+| [docs/API_SPEC.md](docs/API_SPEC.md) | API 요청·응답, 인증, 오류 응답 |
+| [docs/DOMAIN_RULES.md](docs/DOMAIN_RULES.md) | 비즈니스 규칙 |
+| [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | 협업 규칙, 코드 규칙(패키지 구조와 계층, 도메인 간 계약, 이름, 테스트) |
+| [docs/ERD.md](docs/ERD.md) | 엔티티 관계, 고유 제약 |
+| [AGENTS.md](AGENTS.md) | AI 작업 지침 (`CLAUDE.md`는 이 파일을 불러옵니다) |
 
-## 협업 문서
-
-- [docs/CONVENTIONS.md](docs/CONVENTIONS.md) — 작업 흐름, 브랜치·커밋·PR 규칙, 라벨, 병합 정책
-- [AGENTS.md](AGENTS.md) — AI 코딩 도구 공통 지침 (정본)
-- [CLAUDE.md](CLAUDE.md) — Claude Code용 진입점 (`AGENTS.md`를 참조)
+서비스 기획, 회의록, 일정은 팀 Notion(비공개)에 있습니다.

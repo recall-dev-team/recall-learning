@@ -16,7 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** {@code GET /api/attempts/{id}}와 {@code POST /api/attempts/{id}/grade}를 확인합니다 (docs/API_SPEC.md §6). */
+/** {@code GET /api/attempts/{id}}와 {@code POST /api/attempts/{id}/grade}를 확인합니다 (docs/API_SPEC.md "개인 학습"). */
 class AttemptControllerTest extends LearningIntegrationTest {
 
     @Autowired

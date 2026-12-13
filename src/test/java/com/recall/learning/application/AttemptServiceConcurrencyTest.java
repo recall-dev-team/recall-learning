@@ -22,7 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 /**
- * 동시 제출·동시 채점을 실제 스레드 2개와 별도 트랜잭션으로 확인합니다 (docs/API_SPEC.md §9).
+ * 동시 제출·동시 채점을 실제 스레드 2개와 별도 트랜잭션으로 확인합니다 (docs/DOMAIN_RULES.md "개인 학습").
  *
  * <p>겹침 보장: {@link com.recall.learning.LearningTestClock#armGate}로 두 스레드가 서비스의 읽기 확인을 끝내고
  * 쓰기로 넘어가는 지점(제출은 저장 직전 Auditing, 채점은 채점 시각을 읽는 곳)에서 서로를 기다린 뒤 함께 진행합니다.

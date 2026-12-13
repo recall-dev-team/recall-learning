@@ -27,7 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 채점과 모임 완료(공동 복습 당기기)가 겹치는 경우, 같은 사용자의 동시 제출이 여러 건인 경우를 확인합니다
- * (docs/API_SPEC.md §9). 겹침은 시각 장치로 보장합니다.
+ * (docs/DOMAIN_RULES.md "개인 학습", "토론과 모임 완료"). 겹침은 시각 장치로 보장합니다.
  */
 class AttemptServiceOverlapTest extends LearningIntegrationTest {
 

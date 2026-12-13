@@ -321,7 +321,7 @@ class DiscussionControllerTest {
         agenda(m1)
                 .andExpect(jsonPath("$[0].result.conclusion").value("결론 2"))
                 .andExpect(jsonPath("$[0].result.criterionChanged").value(true))
-                .andExpect(jsonPath("$[0].result.criterion").value("더 새 기준"));
+                .andExpect(jsonPath("$[0].result.criterion").doesNotExist());
 
         // newCriterion 없이 다시 저장하면 처음 기준으로 되돌린다
         saveResult(leaderId, q.get(0), "결론 3", null)

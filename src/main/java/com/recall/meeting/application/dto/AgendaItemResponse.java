@@ -15,9 +15,11 @@ public record AgendaItemResponse(Long questionId, Snapshot snapshot, Result resu
     }
 
     /**
+     * O 기준은 넣지 않습니다. 안건은 구성원 누구나 보는데, 기준은 답안을 제출한 응답에서 처음 보여 주기 때문입니다
+     * (docs/DOMAIN_RULES.md "개인 학습"). 결론은 토론 기록이라 함께 공유합니다.
+     *
      * @param criterionChanged 이 안건의 토론 결과로 O 기준을 바꿨는지
-     * @param criterion        문제의 지금 O 기준
      */
-    public record Result(String conclusion, boolean criterionChanged, String criterion) {
+    public record Result(String conclusion, boolean criterionChanged) {
     }
 }

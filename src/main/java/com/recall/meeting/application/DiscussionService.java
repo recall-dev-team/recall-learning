@@ -289,14 +289,12 @@ public class DiscussionService {
 
     private List<AgendaItemResponse> agendaResponses(Meeting meeting, List<Long> rangeIds) {
         List<AgendaItem> items = inRangeOrder(agendaItemRepository.findByMeetingId(meeting.getId()), rangeIds);
-        Map<Long, String> criteria = questionReader.getQuestions(items.stream().map(AgendaItem::getQuestionId).toList())
-                .stream().collect(Collectors.toMap(QuestionInfo::questionId, QuestionInfo::criterion));
         return items.stream()
                 .map(item -> new AgendaItemResponse(item.getQuestionId(),
                         new AgendaItemResponse.Snapshot(item.getSnapshotFirstAttempts(), item.getSnapshotCorrectRate(),
                                 item.getSnapshotConfidentWrong(), item.getSnapshotReasons()),
                         item.hasResult() ? new AgendaItemResponse.Result(item.getConclusion(),
-                                item.isCriterionChanged(), criteria.get(item.getQuestionId())) : null))
+                                item.isCriterionChanged()) : null))
                 .toList();
     }
 

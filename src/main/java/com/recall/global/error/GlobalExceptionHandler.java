@@ -6,7 +6,7 @@ import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -21,7 +21,7 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
- * 모든 예외를 {@code { "code", "message", "details" }} 모양으로 응답합니다 (docs/API_SPEC.md §0.4).
+ * 모든 예외를 {@code { "code", "message", "details" }} 모양으로 응답합니다 (docs/API_SPEC.md "오류 응답").
  *
  * <p>정해진 예외만 코드로 바꾸고, 그 밖의 예외와 DB 오류는 코드 버그로 보고 500 {@code INTERNAL_ERROR}로 둡니다.
  */
@@ -95,9 +95,14 @@ public class GlobalExceptionHandler {
         return respond(GlobalErrorCode.UNSUPPORTED_MEDIA_TYPE, List.of());
     }
 
-    /** 낙관적 락 충돌. 커밋 시점에 나오므로 다시 읽어 다른 코드로 바꾸지 않습니다 (docs/API_SPEC.md §0.4). */
-    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
-    public ResponseEntity<ErrorResponse> handleOptimisticLock(ObjectOptimisticLockingFailureException e) {
+    /**
+     * 낙관적 락 충돌. 커밋 시점에 나오므로 다시 읽어 다른 코드로 바꾸지 않습니다 (docs/API_SPEC.md "오류 응답").
+     *
+     * <p>JPA 경로는 자식 타입 {@code ObjectOptimisticLockingFailureException}으로 바뀌어 오지만, 다른 경로로 바뀐 예외도 같은
+     * 응답이 되도록 부모 타입을 잡습니다.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleOptimisticLock(OptimisticLockingFailureException e) {
         return respond(GlobalErrorCode.CONCURRENT_MODIFICATION, List.of());
     }
 

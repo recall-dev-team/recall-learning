@@ -24,6 +24,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -36,7 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
- * 각 예외가 정해진 HTTP 상태와 {@code { code, message, details }} 모양으로 응답되는지 확인합니다 (docs/API_SPEC.md §0.4).
+ * 각 예외가 정해진 HTTP 상태와 {@code { code, message, details }} 모양으로 응답되는지 확인합니다 (docs/API_SPEC.md "오류 응답").
  *
  * <p>Security 설정과 무관하게 예외 처리만 보려고 테스트용 Controller와 핸들러만 묶은 standalone MockMvc를 씁니다.
  */
@@ -149,6 +150,13 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void parentOptimisticLockFailureIsConcurrentModification() throws Exception {
+        // JPA가 아닌 경로로 바뀐 낙관적 락 예외(부모 타입)도 500이 아니라 같은 응답이어야 한다
+        expectError(mockMvc.perform(get("/test/optimistic-lock-parent")), HttpStatus.BAD_REQUEST, "CONCURRENT_MODIFICATION",
+                "다른 요청이 먼저 처리되었습니다. 다시 시도해 주세요.");
+    }
+
+    @Test
     void dataIntegrityViolationIsInternalError() throws Exception {
         expectError(mockMvc.perform(get("/test/db-error")), HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
                 "서버 오류가 발생했습니다.");
@@ -235,6 +243,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/test/optimistic-lock")
         void optimisticLock() {
             throw new ObjectOptimisticLockingFailureException(Object.class, 1L);
+        }
+
+        @GetMapping("/test/optimistic-lock-parent")
+        void optimisticLockParent() {
+            throw new OptimisticLockingFailureException("다른 경로의 낙관적 락 충돌");
         }
 
         @GetMapping("/test/db-error")

@@ -51,6 +51,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li>진행 중인 모임 둘: 고유 제약 (study_id, in_progress_flag) → 400 {@code ACTIVE_MEETING_EXISTS}</li>
  *   <li>같은 문제가 두 범위에: 고유 제약 (question_id) → 400 {@code QUESTION_ALREADY_IN_RANGE}</li>
  *   <li>같은 모임의 범위 변경 둘: 모임 버전 → 400 {@code CONCURRENT_MODIFICATION}</li>
+ *   <li>범위 지정 중 그 문제집 삭제: 문제집을 먼저 갱신해 삭제와 잠금 순서를 맞춤({@link #markInUseBeforeRange}) → 400
+ *       {@code CONCURRENT_MODIFICATION}</li>
  * </ul>
  * 고유 제약 위반이 난 트랜잭션과 영속성 컨텍스트는 더 쓸 수 없어서, 저장 트랜잭션을 {@link TransactionTemplate}으로 감싸고
  * 그 밖에서 예외를 바꿉니다 ({@code StudyService}와 같은 방식).
@@ -60,6 +62,7 @@ public class MeetingService {
 
     static final String IN_PROGRESS_CONSTRAINT = "uk_meeting_study_id_in_progress_flag";
     static final String QUESTION_CONSTRAINT = "uk_meeting_question_question_id";
+    static final String QUESTION_FOREIGN_KEY = "fk_meeting_question_question";
 
     private final MeetingRepository meetingRepository;
     private final MeetingQuestionRepository meetingQuestionRepository;
@@ -96,7 +99,8 @@ public class MeetingService {
      *
      * @throws BusinessException 스터디장이 아니면 403 {@code NOT_STUDY_LEADER}, 중복 문제·지난 날짜면 400
      *         {@code VALIDATION_ERROR}, 진행 중인 모임이 있으면 400 {@code ACTIVE_MEETING_EXISTS}, 이 스터디의 문제가
-     *         아니면 404 {@code NOT_FOUND}, 다른 모임의 범위에 든 문제면 400 {@code QUESTION_ALREADY_IN_RANGE}
+     *         아니면 404 {@code NOT_FOUND}, 다른 모임의 범위에 든 문제면 400 {@code QUESTION_ALREADY_IN_RANGE}, 그 사이
+     *         문제집이 지워졌으면 400 {@code CONCURRENT_MODIFICATION}
      */
     public MeetingResponse create(Long userId, Long studyId, CreateMeetingRequest request) {
         return translateConstraintViolation(request.questionIds(), () -> tx.execute(status -> {
@@ -110,8 +114,8 @@ public class MeetingService {
             requireNotInAnyRange(request.questionIds());
 
             Meeting meeting = meetingRepository.save(Meeting.create(studyId, request.title(), request.meetingDate()));
+            markInUseBeforeRange(problemSetIds(questions));
             saveRange(meeting, request.questionIds());
-            problemSetWriter.markInUse(problemSetIds(questions));
             return toResponse(meeting, questions);
         }));
     }
@@ -248,10 +252,10 @@ public class MeetingService {
         Set<Long> current = new HashSet<>(currentIds);
         requireNotInAnyRange(newIds.stream().filter(id -> !current.contains(id)).toList());
 
+        Set<Long> newSetIds = problemSetIds(newQuestions);
+        markInUseBeforeRange(newSetIds);
         saveRange(meeting, newIds);
 
-        Set<Long> newSetIds = problemSetIds(newQuestions);
-        problemSetWriter.markInUse(newSetIds);
         Set<Long> removedFromSets = problemSetIds(questionReader.getQuestions(currentIds));
         removedFromSets.removeAll(newSetIds);
         List<Long> unused = removedFromSets.stream().filter(this::noQuestionInAnyRange).toList();
@@ -266,6 +270,23 @@ public class MeetingService {
     private void forceVersionIncrement(Meeting meeting) {
         try {
             entityManager.lock(meeting, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+        } catch (OptimisticLockException e) {
+            throw new BusinessException(GlobalErrorCode.CONCURRENT_MODIFICATION);
+        }
+    }
+
+    /**
+     * 문제집 사용 표시를 범위 줄보다 먼저 DB에 반영합니다. 문제집 삭제는 문제집 행을 잠근 뒤 문제를 지우는데, 범위 줄을 먼저
+     * 저장하면 외래 키 확인으로 문제 행을 먼저 잡아 두 요청이 같은 행을 반대 순서로 잡고 교착 상태(500)가 됩니다. Hibernate는
+     * flush할 때 INSERT를 UPDATE보다 먼저 보내므로 호출 순서만으로는 안 되고 여기서 바로 flush합니다.
+     *
+     * <p>그 사이 문제집이 지워졌으면 갱신이 0행이라 400 {@code CONCURRENT_MODIFICATION}입니다. 다시 시도하면 문제 확인에서 404가
+     * 됩니다. {@code flush}를 직접 부르면 Spring의 예외 변환을 거치지 않으므로 여기서 코드로 바꿉니다.
+     */
+    private void markInUseBeforeRange(Set<Long> problemSetIds) {
+        problemSetWriter.markInUse(problemSetIds);
+        try {
+            entityManager.flush();
         } catch (OptimisticLockException e) {
             throw new BusinessException(GlobalErrorCode.CONCURRENT_MODIFICATION);
         }
@@ -332,7 +353,8 @@ public class MeetingService {
 
     /**
      * 확인과 저장 사이에 다른 요청이 먼저 커밋해 고유 제약이 깨지면 그 규칙의 코드로 바꿉니다. 이미 실패한 트랜잭션 밖이라
-     * 새로 조회하면 먼저 커밋한 요청의 범위가 보이므로, 겹친 문제를 {@code details}에 담을 수 있습니다.
+     * 새로 조회하면 먼저 커밋한 요청의 범위가 보이므로, 겹친 문제를 {@code details}에 담을 수 있습니다. 문제를 가리키는 외래 키가
+     * 깨지면 그 사이 문제집이 지워진 것이라 {@code CONCURRENT_MODIFICATION}입니다.
      */
     private <T> T translateConstraintViolation(List<Long> questionIds, Supplier<T> action) {
         try {
@@ -345,6 +367,10 @@ public class MeetingService {
                 List<Long> taken = questionIds.isEmpty() ? List.of()
                         : meetingQuestionRepository.findQuestionIdsInAnyRange(questionIds);
                 throw alreadyInRange(questionIds, taken);
+            }
+            // 범위 변경(READ COMMITTED)에서 문제 확인 뒤 문제집이 지워지면, 사용 표시가 그 문제집을 건너뛰고 범위 줄 저장에서 걸린다
+            if (violates(e, QUESTION_FOREIGN_KEY)) {
+                throw new BusinessException(GlobalErrorCode.CONCURRENT_MODIFICATION);
             }
             throw e;
         }

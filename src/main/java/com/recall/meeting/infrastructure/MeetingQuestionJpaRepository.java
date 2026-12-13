@@ -2,8 +2,10 @@ package com.recall.meeting.infrastructure;
 
 import com.recall.meeting.domain.MeetingQuestion;
 import com.recall.meeting.domain.MeetingQuestionRepository;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -35,4 +37,21 @@ interface MeetingQuestionJpaRepository extends JpaRepository<MeetingQuestion, Lo
               and mq.questionId = :questionId
             """)
     boolean existsInStudyRange(@Param("studyId") Long studyId, @Param("questionId") Long questionId);
+
+    @Override
+    @Query("""
+            select mq.questionId from MeetingQuestion mq
+            where mq.questionId in :questionIds
+            """)
+    List<Long> findQuestionIdsInAnyRange(@Param("questionIds") Collection<Long> questionIds);
+
+    /**
+     * 한 문장으로 바로 지웁니다. 파생 삭제(Entity를 불러 하나씩 remove)는 flush 때까지 DELETE가 미뤄져, 이어서 넣는 새 줄이
+     * 고유 제약 (question_id), (meeting_id, order_no)에 걸립니다. MeetingQuestion에는 {@code @Version}이 없어 벌크 삭제로
+     * 놓치는 충돌이 없습니다.
+     */
+    @Override
+    @Modifying(flushAutomatically = true)
+    @Query("delete from MeetingQuestion mq where mq.meeting.id = :meetingId")
+    void deleteByMeetingId(@Param("meetingId") Long meetingId);
 }

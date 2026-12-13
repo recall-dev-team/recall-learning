@@ -1,5 +1,6 @@
 package com.recall.meeting.domain;
 
+import java.util.Collection;
 import java.util.List;
 
 public interface MeetingQuestionRepository {
@@ -17,4 +18,10 @@ public interface MeetingQuestionRepository {
 
     /** 문제가 그 스터디의 어떤 모임(진행 중·완료) 범위에 들어 있는지. */
     boolean existsInStudyRange(Long studyId, Long questionId);
+
+    /** {@code questionIds} 중 어느 모임(진행 중·완료)의 범위에든 들어 있는 문제 id. 순서는 정하지 않습니다. */
+    List<Long> findQuestionIdsInAnyRange(Collection<Long> questionIds);
+
+    /** 모임의 범위 줄을 모두 지웁니다. 범위를 통째로 바꿀 때 새 줄을 넣기 전에 부릅니다. */
+    void deleteByMeetingId(Long meetingId);
 }

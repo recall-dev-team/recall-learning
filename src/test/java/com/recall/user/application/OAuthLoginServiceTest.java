@@ -80,6 +80,18 @@ class OAuthLoginServiceTest {
     }
 
     @Test
+    void loginWithPrincipalAttributesFindsSameUser() {
+        // 성공 처리기는 인증 정보의 속성을 그대로 넘긴다 (CustomOAuth2UserService가 OAuthProfile.toAttributes()로 만든 것)
+        String sub = newSub();
+        long id = login(sub, null, "지우");
+
+        var tokens = service.login(new OAuthProfile(Provider.GOOGLE, sub, "jiwoo@example.com", "다른 이름").toAttributes());
+
+        assertThat(jwtProvider.parseUserId(tokens.accessToken())).isEqualTo(id);
+        assertThat(userRepository.findById(id).orElseThrow().getEmail()).isEqualTo("jiwoo@example.com");
+    }
+
+    @Test
     void missingNameGetsTemporaryNickname() {
         long id = login(newSub(), null, null);
 

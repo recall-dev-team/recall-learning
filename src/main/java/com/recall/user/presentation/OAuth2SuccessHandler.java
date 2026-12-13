@@ -2,7 +2,6 @@ package com.recall.user.presentation;
 
 import com.recall.user.application.OAuthLoginService;
 import com.recall.user.application.dto.TokenIssueResult;
-import com.recall.user.domain.OAuthProfile;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -35,9 +34,9 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                         Authentication authentication) throws IOException {
-        // CustomOAuth2UserService가 제공자 프로필을 OAuthProfile 속성으로 바꿔 두었다
+        // 속성은 CustomOAuth2UserService가 만든 제공자 프로필이다. 해석은 서비스가 한다
         OAuth2User principal = (OAuth2User) authentication.getPrincipal();
-        TokenIssueResult tokens = oauthLoginService.login(OAuthProfile.fromAttributes(principal.getAttributes()));
+        TokenIssueResult tokens = oauthLoginService.login(principal.getAttributes());
         response.addHeader(HttpHeaders.SET_COOKIE, RefreshTokenCookies.issue(tokens, request).toString());
         response.sendRedirect(SUCCESS_PATH);
     }

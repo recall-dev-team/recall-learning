@@ -2,6 +2,7 @@ package com.recall.user.application;
 
 import com.recall.user.application.dto.TokenIssueResult;
 import com.recall.user.domain.OAuthProfile;
+import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +22,14 @@ public class OAuthLoginService {
     public OAuthLoginService(UserService userService, AuthService authService) {
         this.userService = userService;
         this.authService = authService;
+    }
+
+    /**
+     * 인증 정보의 속성({@code OAuth2User.getAttributes()})으로 로그인합니다. 속성은 {@code CustomOAuth2UserService}가
+     * {@link OAuthProfile#toAttributes()}로 만든 것이고, presentation이 domain을 직접 부르지 않도록 변환을 여기서 합니다.
+     */
+    public TokenIssueResult login(Map<String, Object> attributes) {
+        return login(OAuthProfile.fromAttributes(attributes));
     }
 
     public TokenIssueResult login(OAuthProfile profile) {

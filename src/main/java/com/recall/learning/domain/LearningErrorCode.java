@@ -4,9 +4,7 @@ import com.recall.global.error.ErrorCode;
 import org.springframework.http.HttpStatus;
 
 /**
- * learning 도메인의 오류 코드입니다 (docs/API_SPEC.md §0.4).
- *
- * <p>지금은 풀이 제출·조회·채점 API의 코드만 있습니다. 오늘의 학습 같은 API의 코드는 구현하면서 추가합니다.
+ * learning 도메인의 오류 코드입니다 (docs/API_SPEC.md "오류 응답").
  */
 public enum LearningErrorCode implements ErrorCode {
 

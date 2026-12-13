@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 학습 API 중 오늘의 학습, 문제 보기, 풀이 제출, 첫 답변 비교입니다 (docs/API_SPEC.md §6). */
+/** 학습 API 중 오늘의 학습, 문제 보기, 풀이 제출, 첫 답변 비교입니다 (docs/API_SPEC.md "개인 학습"). */
 @RestController
 @RequestMapping("/api/learning")
 public class LearningController {

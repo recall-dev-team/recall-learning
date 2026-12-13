@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * 오늘의 학습 응답입니다 ({@code GET /api/learning/today}, docs/API_SPEC.md §6). 요청할 때마다 계산합니다.
+ * 오늘의 학습 응답입니다 ({@code GET /api/learning/today}, docs/API_SPEC.md "개인 학습"). 요청할 때마다 계산합니다.
  *
  * @param date 한국 시간 기준 오늘
  * @param meeting 진행 중인 모임. 없으면 null

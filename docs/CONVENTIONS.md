@@ -57,8 +57,8 @@ Issue → 브랜치 → PR → 리뷰 → Squash merge. 모든 작업은 Issue�
 
 | Priority | 기준 | 예 |
 | --- | --- | --- |
-| P0 | MVP 필수 기능, 다른 작업이 기다리는 선행 작업 | API 목록에서 P0인 API, 공통 오류 응답, 마이그레이션, 도메인 간 계약 |
-| P1 | 중요하지만 핵심 개발 흐름을 막지 않는 작업 | API 목록에서 P1인 API, 문서 보완 |
+| P0 | MVP 필수 기능, 다른 작업이 기다리는 선행 작업 | `API_SPEC.md`에 있는 API, 공통 오류 응답, 마이그레이션, 도메인 간 계약 |
+| P1 | 중요하지만 핵심 개발 흐름을 막지 않는 작업 | MVP 밖 기능, 문서 보완 |
 | P2 | 추가 기능, 개선 작업 | 리팩터링, 편의 기능, 협업 도구 개선 |
 
 ### 민감정보
@@ -115,19 +115,41 @@ user ◀── study ◀── problemset ◀── learning ◀── meeting
 - 계약은 새 트랜잭션을 열지 않고 부르는 쪽 트랜잭션에 참여한다(`REQUIRED`).
 - 다른 도메인에 자기 enum을 노출하지 않는다. 예: `MembershipInfo.role`은 문자열이다.
 
+| 계약 | 제공 | 사용 |
+| --- | --- | --- |
+| `StudyAccessReader` (권한 확인, 활동 중인 구성원) | study | 모든 도메인 |
+| `UserProfileReader` (닉네임) | user | study, problemset, meeting |
+| `QuestionReader` | problemset | learning, meeting |
+| `QuestionWriter` (O 기준 변경) | problemset | meeting |
+| `ProblemSetWriter` (문제집 사용 표시) | problemset | meeting |
+| `OpenRangeReader` (학습 범위) | meeting | learning |
+| `LearningStatReader` (첫 풀이 통계, 진행 현황, 학습 시작 여부) | learning | meeting |
+| `ReviewScheduleWriter` (공동 복습 반영) | learning | meeting |
+
+메서드와 동작은 각 계약 클래스의 Javadoc이 정본이다.
+
 ### 트랜잭션과 동시성
 
-- 트랜잭션 경계는 application의 Service다. 다음은 각각 한 트랜잭션이다: 채점과 복습 일정 갱신, 모임 완료와 공동 복습 반영, 모임 만들기와 `markInUse`, 모임 범위 변경·취소와 `unmarkInUse`.
-- 고유 제약 위반은 그 규칙의 `code`로 바꿔 응답한다. 아래에 없는 DB 오류(외래 키, NOT NULL 등)는 코드 버그이므로 500으로 둔다.
+- 트랜잭션 경계는 application의 Service다. 다음은 각각 한 트랜잭션이다: 채점과 복습 일정 갱신, 모임 완료와 공동 복습 반영, 모임 만들기와 `markInUse`, 모임 범위 변경과 `unmarkInUse`.
+- 동시 요청에도 지켜야 하는 규칙(중복 제출, 중복 완료 등)은 서비스의 확인만으로 막지 않고 DB(고유 제약이나 락)로 막는다.
+- 고유 제약 위반은 `ERD.md`의 "고유 제약"에 적은 대로 응답한다. 거기 없는 DB 오류(외래 키, NOT NULL 등)는 코드 버그이므로 500으로 둔다.
+- `@Version`이 있는 Entity의 값은 `@Modifying` 벌크 UPDATE로 바꾸지 않는다. 벌크 UPDATE는 `version`과 `updatedAt`을 갱신하지 않아 충돌을 잡지 못한다.
 
 ### Entity와 DB
 
+- Entity는 domain에 두고 JPA 어노테이션을 바로 붙인다. infrastructure에는 `{Entity}JpaRepository`만 두고 `JpaEntity`, `Mapper`, `RepositoryImpl`은 만들지 않는다.
+- Entity에 setter를 두지 않는다. 기본 생성자는 `protected`이고, 상태는 의도가 드러나는 메서드(예: `meeting.complete(...)`)로만 바꾼다.
 - 병합된 마이그레이션은 고치지 않고 새 파일을 추가한다. V1 이후 파일 이름은 `V{yyyyMMdd}_{순번}__{설명}.sql`이다(한국 시간 날짜, 그날 1부터, 설명은 영어 소문자와 `_`). 번호가 겹치거나 내 파일보다 늦은 번호가 먼저 병합되면, 늦게 병합하는 쪽이 병합 전에 번호를 병합하는 날짜와 순번으로 바꾼다. Flyway는 이른 번호를 나중에 실행하지 않는다.
 
 ### 이름
 
-- DTO에 `DTO` 접미사를 붙이지 않는다.
-- 오류 응답의 `code` 문자열은 enum 상수 이름과 같다. 공통 코드는 `GlobalErrorCode`에 둔다.
+어떤 파일을 둘지는 담당자가 정하고, 이름은 아래 패턴을 따른다.
+
+- Controller `{대상}Controller`, Service `{대상}Service`
+- 요청 본문 `~Request`, 응답 본문 `~Response`, 같은 도메인 안의 Service 결과 `~Result`. `DTO` 접미사는 붙이지 않는다.
+- Repository `{Entity}Repository`(domain), Spring Data `{Entity}JpaRepository`(infrastructure)
+- 오류 코드 `{도메인}ErrorCode`. 오류 응답의 `code` 문자열은 enum 상수 이름과 같고, 공통 코드는 `GlobalErrorCode`에 둔다.
+- 테스트 클래스는 대상(클래스나 기능) 이름으로 시작하고 `Test`로 끝난다. 테스트 도우미는 제외한다.
 
 ### 공통 규칙
 

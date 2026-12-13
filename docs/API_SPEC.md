@@ -347,6 +347,8 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
 ]
 ```
 
+- `correctRate`: `oCount ÷ firstAttempts`. 첫 풀이가 없으면 0
+
 ### GET /api/meetings/{meetingId}/candidates
 
 ```json
@@ -379,7 +381,7 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
 
 ### GET /api/meetings/{meetingId}/agenda
 
-PUT의 200과 같은 모양. 결과를 저장한 안건은 `result`가 채워진다.
+PUT의 200과 같은 모양. 결과를 저장한 안건은 `result`가 채워진다. `result`는 결과 저장 200에서 `questionId`를 뺀 모양이다.
 
 ### PUT /api/meetings/{meetingId}/agenda/{questionId}/result
 

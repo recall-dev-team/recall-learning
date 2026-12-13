@@ -42,4 +42,26 @@ class MeetingTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(meeting.getCompletedAt()).isEqualTo(NOW);
     }
+
+    @Test
+    void titleAndDateChangeWhileInProgress() {
+        Meeting meeting = Meeting.create(1L, "모임", LocalDate.of(2026, 12, 16));
+
+        meeting.changeTitle("연기한 모임");
+        meeting.changeMeetingDate(LocalDate.of(2026, 12, 17));
+
+        assertThat(meeting.getTitle()).isEqualTo("연기한 모임");
+        assertThat(meeting.getMeetingDate()).isEqualTo(LocalDate.of(2026, 12, 17));
+    }
+
+    @Test
+    void completedMeetingRejectsTitleAndDateChange() {
+        Meeting meeting = Meeting.create(1L, "모임", LocalDate.of(2026, 12, 16));
+        meeting.complete(NOW);
+
+        assertThatThrownBy(() -> meeting.changeTitle("새 제목")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> meeting.changeMeetingDate(LocalDate.of(2026, 12, 20)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(meeting.getTitle()).isEqualTo("모임");
+    }
 }

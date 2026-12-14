@@ -18,8 +18,12 @@ server {
     client_max_body_size 2m;
 
     # Spring이 X-Forwarded-*로 원래 주소와 HTTPS 여부를 알아봅니다(OAuth 돌아오는 주소, 쿠키 Secure).
+    # 앱 컨테이너를 다시 만들면 IP가 바뀝니다. 시작할 때 한 번만 찾지 않도록 Docker DNS로 다시 찾습니다.
+    resolver 127.0.0.11 valid=10s;
+    set $app_upstream http://app:8080;
+
     location ~ ^/(api|oauth2|login/oauth2)/ {
-        proxy_pass http://app:8080;
+        proxy_pass $app_upstream;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-Host $host;

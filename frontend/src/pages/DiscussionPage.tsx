@@ -335,7 +335,7 @@ function CompleteButton({
   }
 
   return (
-    <div className="flex shrink-0 flex-col items-end gap-2">
+    <div className="flex flex-row-reverse flex-wrap items-center gap-2 sm:shrink-0 sm:flex-col sm:items-end">
       <AlertDialog>
         <AlertDialogTrigger asChild>
           <Button size="lg" disabled={blocker !== null || completing}>

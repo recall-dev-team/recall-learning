@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * V1 마이그레이션(db/migration/V1__init.sql)이 ERD.md대로 테이블을 만들고,
- * 동시 요청에도 지켜져야 하는 규칙을 DB 고유 제약이 실제로 막는지 확인합니다 (ERD.md §5, CODE_CONVENTIONS.md §6).
+ * 동시 요청에도 지켜져야 하는 규칙을 DB 고유 제약이 실제로 막는지 확인합니다 (docs/ERD.md "고유 제약", docs/CONVENTIONS.md "테스트").
  *
  * <p>각 테스트는 트랜잭션 안에서 실행되고 끝나면 롤백됩니다.
  */

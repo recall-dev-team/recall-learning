@@ -12,7 +12,7 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
- * 모든 Entity의 공통 필드 {@code id}, {@code createdAt}, {@code updatedAt}입니다 (docs/ERD.md §2).
+ * 모든 Entity의 공통 필드 {@code id}, {@code createdAt}, {@code updatedAt}입니다 (docs/ERD.md).
  *
  * <p>{@code createdAt}, {@code updatedAt}은 기록용 시각이며 JPA Auditing이 채웁니다. 시각은
  * {@link com.recall.global.config.JpaAuditingConfig}가 주입된 {@code Clock}(Asia/Seoul)으로 만듭니다.

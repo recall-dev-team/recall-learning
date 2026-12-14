@@ -209,12 +209,14 @@ function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: Dis
     refresh()
   }
 
-  // 안건 확정 응답이 곧 최신 안건이라 바로 넣습니다. 다시 불러오기를 기다리는 동안 이전 안건으로 다시 확정되지 않게 하려는 것입니다.
-  const applyAgenda = (agenda: AgendaItem[]) =>
+  // 바꾸는 요청의 응답이 곧 최신 상태라 바로 넣습니다. 다시 불러오기를 기다리는 동안 이전 값으로 다시 저장되지 않게 하려는 것입니다.
+  // 그리고 시도 번호를 올려, 요청 전에 시작해 이전 상태를 들고 올 조회는 버리고(effect의 cancelled) 새로 불러옵니다.
+  const invalidate = () => setAttempt((count) => count + 1)
+  const applyAgenda = (agenda: AgendaItem[]) => {
     setLoaded((previous) => previous && { ...previous, data: { ...previous.data, agenda } })
-  // 결과 저장 응답도 바로 넣습니다. 다시 불러오기 전에 결과 수정을 열면 이전 결론으로 열려 덮어쓰지 않게 하려는 것입니다.
-  // 결과 저장은 확정 때 통계와 후보를 바꾸지 않습니다.
-  const applyResult = (saved: AgendaResult) =>
+    invalidate()
+  }
+  const applyResult = (saved: AgendaResult) => {
     setLoaded(
       (previous) =>
         previous && {
@@ -229,6 +231,8 @@ function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: Dis
           },
         },
     )
+    invalidate()
+  }
 
   const shown = loaded?.meeting ?? meeting
   const gone = loaded?.gone ?? false

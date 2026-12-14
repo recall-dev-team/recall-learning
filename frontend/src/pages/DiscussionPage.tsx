@@ -18,6 +18,7 @@ import { toApiError } from '@/api/errors'
 import { fetchFirstAnswers } from '@/api/learning'
 import { fetchCurrentMeeting, type Meeting } from '@/api/meetings'
 import { useAuth } from '@/auth/authContext'
+import { FirstAnswersDialog } from '@/components/FirstAnswersDialog'
 import { PageHeader } from '@/components/PageHeader'
 import { RefreshControl } from '@/components/RefreshControl'
 import { StatusText } from '@/components/StatusText'
@@ -279,7 +280,6 @@ function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: Dis
             agenda={loaded.data.agenda}
             questionText={questionText}
             editable={editable}
-            comparable={!completion}
             onResultSaved={applyResult}
           />
           <SelectSection
@@ -395,15 +395,12 @@ function AgendaSection({
   agenda,
   questionText,
   editable,
-  comparable,
   onResultSaved,
 }: {
   meetingId: number
   agenda: AgendaItem[]
   questionText: (questionId: number) => string
   editable: boolean
-  /** 완료한 모임은 화면을 떠나면 다시 볼 수 없어 첫 답변 비교 링크를 감춥니다. */
-  comparable: boolean
   onResultSaved: (saved: AgendaResult) => void
 }) {
   return (
@@ -426,7 +423,6 @@ function AgendaSection({
               item={item}
               question={questionText(item.questionId)}
               editable={editable}
-              comparable={comparable}
               onSaved={onResultSaved}
             />
           ))}
@@ -441,14 +437,12 @@ function AgendaRow({
   item,
   question,
   editable,
-  comparable,
   onSaved,
 }: {
   meetingId: number
   item: AgendaItem
   question: string
   editable: boolean
-  comparable: boolean
   onSaved: (saved: AgendaResult) => void
 }) {
   const [editing, setEditing] = useState(false)
@@ -466,16 +460,7 @@ function AgendaRow({
             </span>
             <Reasons reasons={snapshot.reasons} />
           </p>
-          {/* 결과를 적는 중에는 화면을 옮기면 입력이 사라지므로 감춥니다. */}
-          {comparable && !editing && (
-            <Link
-              to={`/questions/${item.questionId}/first-answers`}
-              state={{ from: 'discussion' }}
-              className="mt-2 inline-block text-sm font-bold text-primary hover:underline"
-            >
-              첫 답변 보기
-            </Link>
-          )}
+          <FirstAnswersDialog questionId={item.questionId} question={question} />
         </div>
         {editable && !editing && (
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>

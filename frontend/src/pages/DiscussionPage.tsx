@@ -8,6 +8,7 @@ import {
   fetchQuestionStats,
   saveAgendaResult,
   type AgendaItem,
+  type AgendaResult,
   type Candidate,
   type CandidateReason,
   type MeetingCompletion,
@@ -211,6 +212,23 @@ function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: Dis
   // 안건 확정 응답이 곧 최신 안건이라 바로 넣습니다. 다시 불러오기를 기다리는 동안 이전 안건으로 다시 확정되지 않게 하려는 것입니다.
   const applyAgenda = (agenda: AgendaItem[]) =>
     setLoaded((previous) => previous && { ...previous, data: { ...previous.data, agenda } })
+  // 결과 저장 응답도 바로 넣습니다. 다시 불러오기 전에 결과 수정을 열면 이전 결론으로 열려 덮어쓰지 않게 하려는 것입니다.
+  // 결과 저장은 확정 때 통계와 후보를 바꾸지 않습니다.
+  const applyResult = (saved: AgendaResult) =>
+    setLoaded(
+      (previous) =>
+        previous && {
+          ...previous,
+          data: {
+            ...previous.data,
+            agenda: previous.data.agenda.map((item) =>
+              item.questionId === saved.questionId
+                ? { ...item, result: { conclusion: saved.conclusion, criterionChanged: saved.criterionChanged } }
+                : item,
+            ),
+          },
+        },
+    )
 
   const shown = loaded?.meeting ?? meeting
   const gone = loaded?.gone ?? false
@@ -257,7 +275,7 @@ function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: Dis
             agenda={loaded.data.agenda}
             questionText={questionText}
             editable={editable}
-            onChanged={refresh}
+            onResultSaved={applyResult}
           />
           <SelectSection
             meetingId={meetingId}
@@ -372,13 +390,13 @@ function AgendaSection({
   agenda,
   questionText,
   editable,
-  onChanged,
+  onResultSaved,
 }: {
   meetingId: number
   agenda: AgendaItem[]
   questionText: (questionId: number) => string
   editable: boolean
-  onChanged: () => void
+  onResultSaved: (saved: AgendaResult) => void
 }) {
   return (
     <section>
@@ -400,7 +418,7 @@ function AgendaSection({
               item={item}
               question={questionText(item.questionId)}
               editable={editable}
-              onSaved={onChanged}
+              onSaved={onResultSaved}
             />
           ))}
         </ol>
@@ -420,7 +438,7 @@ function AgendaRow({
   item: AgendaItem
   question: string
   editable: boolean
-  onSaved: () => void
+  onSaved: (saved: AgendaResult) => void
 }) {
   const [editing, setEditing] = useState(false)
   const { snapshot, result } = item
@@ -449,9 +467,9 @@ function AgendaRow({
           meetingId={meetingId}
           item={item}
           onCancel={() => setEditing(false)}
-          onSaved={() => {
+          onSaved={(saved) => {
             setEditing(false)
-            onSaved()
+            onSaved(saved)
           }}
         />
       ) : result ? (
@@ -486,7 +504,7 @@ function ResultForm({
   meetingId: number
   item: AgendaItem
   onCancel: () => void
-  onSaved: () => void
+  onSaved: (saved: AgendaResult) => void
 }) {
   const questionId = item.questionId
   const criterionChanged = item.result?.criterionChanged ?? false
@@ -527,8 +545,7 @@ function ResultForm({
     setSaving(true)
     setError(null)
     try {
-      await saveAgendaResult(meetingId, questionId, { conclusion, newCriterion })
-      onSaved()
+      onSaved(await saveAgendaResult(meetingId, questionId, { conclusion, newCriterion }))
     } catch (saveError) {
       setError(toApiError(saveError).message)
       setSaving(false)

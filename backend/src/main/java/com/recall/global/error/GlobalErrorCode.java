@@ -3,7 +3,7 @@ package com.recall.global.error;
 import org.springframework.http.HttpStatus;
 
 /**
- * 특정 도메인에 속하지 않는 공통 오류 코드입니다 (docs/API_SPEC.md §0.4).
+ * 특정 도메인에 속하지 않는 공통 오류 코드입니다 (docs/API_SPEC.md "오류 응답").
  */
 public enum GlobalErrorCode implements ErrorCode {
 

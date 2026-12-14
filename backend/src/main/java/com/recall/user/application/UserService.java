@@ -37,7 +37,7 @@ public class UserService {
      *
      * <p>같은 계정이 동시에 처음 로그인하면 둘 중 하나는 고유 제약 위반({@code DataIntegrityViolationException})으로 이
      * 트랜잭션이 롤백됩니다. {@link OAuthLoginService}가 트랜잭션 밖에서 잡아 이 메서드를 한 번 더 부르면 새 트랜잭션에서 먼저
-     * 만들어진 사용자를 찾습니다 (docs/API_SPEC.md "인증").
+     * 만들어진 사용자를 찾습니다 (docs/ERD.md "고유 제약").
      *
      * @return 사용자 id
      */

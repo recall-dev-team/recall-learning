@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
- * 다른 도메인에 제공하는 problemset 계약: 문제 읽기 (docs/ARCHITECTURE.md §6).
+ * 다른 도메인에 제공하는 problemset 계약: 문제 읽기 (docs/CONVENTIONS.md "도메인 간 계약").
  *
  * <p>learning(오늘의 학습)과 meeting(토론 후보, 모임 범위 지정)이 부릅니다.
  *

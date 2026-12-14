@@ -4,7 +4,7 @@ import com.recall.global.error.ErrorCode;
 import org.springframework.http.HttpStatus;
 
 /**
- * 회원·인증 오류 코드입니다 (docs/API_SPEC.md §0.4, §2 "로그인하지 않은 API 요청").
+ * 회원·인증 오류 코드입니다 (docs/API_SPEC.md "오류 응답").
  *
  * <p>화면은 {@code TOKEN_EXPIRED}면 Access Token을 다시 받고, 나머지 401이면 로그인 화면으로 보냅니다.
  */

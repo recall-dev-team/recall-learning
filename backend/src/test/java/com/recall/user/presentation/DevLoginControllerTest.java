@@ -30,7 +30,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * 개발용 로그인 {@code POST /dev/login}을 확인합니다 (docs/API_SPEC.md §2, §9).
+ * 개발용 로그인 {@code POST /dev/login}을 확인합니다 (docs/API_SPEC.md "POST /dev/login").
  */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -42,7 +42,7 @@ class DevLoginControllerTest {
 
     @Test
     void devLoginIsUnauthenticatedOutsideLocalProfile() throws Exception {
-        // 배포 환경처럼 local 프로필이 아니면 컨트롤러가 없고 /dev/**도 열리지 않는다 (API_SPEC §9)
+        // 배포 환경처럼 local 프로필이 아니면 컨트롤러가 없고 /dev/**도 열리지 않는다 (docs/DOMAIN_RULES.md "회원")
         devLogin(mockMvc, "{\"userId\": 1}")
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));

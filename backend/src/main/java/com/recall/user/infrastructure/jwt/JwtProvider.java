@@ -18,7 +18,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Access Token(JWT)을 만들고 검증합니다 (docs/API_SPEC.md §0.2).
+ * Access Token(JWT)을 만들고 검증합니다 (docs/API_SPEC.md "인증").
  *
  * <ul>
  *   <li>서명은 HS256. 키는 {@code jwt.secret}(환경 변수 {@code JWT_SECRET})의 UTF-8 바이트이며 32바이트 이상이어야 합니다.

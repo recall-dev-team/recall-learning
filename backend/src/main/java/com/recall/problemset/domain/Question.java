@@ -9,7 +9,7 @@ import jakarta.persistence.ManyToOne;
 import java.util.Objects;
 
 /**
- * 문제집 안의 문제 하나입니다 (docs/ERD.md §3.1).
+ * 문제집 안의 문제 하나입니다 (docs/ERD.md).
  *
  * <p>{@code criterion}은 <b>현재</b> O 기준입니다. 모임 토론에서 기준이 바뀌면 meeting이 {@code QuestionWriter}로 바꾸고,
  * 바뀌기 전 기준은 meeting의 안건 기록과 learning의 풀이 기록(제출 당시 기준)에 남습니다.

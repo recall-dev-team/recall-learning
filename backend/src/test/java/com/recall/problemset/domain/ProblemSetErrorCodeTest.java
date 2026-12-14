@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 /**
- * 문제집 오류 코드가 API 명세의 상태와 코드 문자열과 같은지 확인합니다 (docs/API_SPEC.md §0.4, §4).
+ * 문제집 오류 코드가 API 명세의 상태와 코드 문자열과 같은지 확인합니다 (docs/API_SPEC.md "오류 응답", docs/DOMAIN_RULES.md "문제집").
  */
 class ProblemSetErrorCodeTest {
 

@@ -5,7 +5,7 @@ import com.recall.user.domain.User;
 import java.util.Locale;
 
 /**
- * {@code GET /api/users/me}의 응답입니다 (docs/API_SPEC.md §2).
+ * {@code GET /api/users/me}의 응답입니다 (docs/API_SPEC.md "GET /api/users/me").
  *
  * @param provider 로그인 제공자 소문자 이름(예: {@code "google"}, 개발용은 {@code "dev"})
  * @param study 소속 스터디. 없으면 {@code null}이고, 화면은 이 값으로 "스터디 만들기/가입" 화면을 보여 줍니다

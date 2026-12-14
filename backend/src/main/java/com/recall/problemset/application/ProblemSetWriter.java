@@ -10,11 +10,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * meeting에 제공하는 problemset 계약: 문제집 사용 표시({@code problem_set.in_use}) (docs/ARCHITECTURE.md §6).
+ * meeting에 제공하는 problemset 계약: 문제집 사용 표시({@code problem_set.in_use}) (docs/CONVENTIONS.md "도메인 간 계약").
  *
- * <p>meeting이 모임 범위를 정하거나 바꾸거나 모임을 취소할 때 부릅니다. 범위는 문제 단위이므로 범위에 든 문제의 문제집을 켜고,
+ * <p>meeting이 모임을 만들거나 범위를 바꿀 때 부릅니다. 범위는 문제 단위이므로 범위에 든 문제의 문제집을 켜고,
  * 그 문제집의 문제가 어느 범위에도 남지 않았을 때만 끕니다. 어느 범위에 남았는지는 meeting만 알므로 그 판단은 부르는 쪽이 합니다
- * (docs/API_SPEC.md §5). 이 계약은 받은 문제집을 그대로 켜고 끕니다.
+ * (docs/DOMAIN_RULES.md "문제집"). 이 계약은 받은 문제집을 그대로 켜고 끕니다.
  *
  * <p>공통 규칙: 권한은 부르는 쪽이 먼저 확인하고, 이 계약은 다시 확인하지 않습니다. 새 트랜잭션을 열지 않고
  * 부르는 쪽 트랜잭션에 참여합니다. 트랜잭션 없이 불려도 변경이 사라지지 않도록 {@code REQUIRED}로 둡니다.

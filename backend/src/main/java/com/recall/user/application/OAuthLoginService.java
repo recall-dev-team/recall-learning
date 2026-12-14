@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
  *
  * <p>이 클래스에는 트랜잭션이 없습니다. 같은 계정이 동시에 처음 로그인하면 {@link UserService#registerOAuthUser}의 트랜잭션이
  * 고유 제약 위반으로 롤백되는데, 그 위반을 트랜잭션이 끝난 여기서 잡고 같은 메서드를 다시 불러 새 트랜잭션에서 먼저 만들어진
- * 사용자를 찾습니다. 같은 트랜잭션 안에서 잡아 다시 조회하지 않습니다 (docs/API_SPEC.md "인증").
+ * 사용자를 찾습니다. 같은 트랜잭션 안에서 잡아 다시 조회하지 않습니다 (docs/ERD.md "고유 제약").
  */
 @Service
 public class OAuthLoginService {

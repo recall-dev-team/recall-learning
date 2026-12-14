@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router'
-import { useAuth } from '../auth/authContext'
+import { useAuth } from '@/auth/authContext'
 
 /**
  * Google 로그인 성공 뒤 백엔드가 보내는 화면. 주소에 토큰이 없고, 백엔드가 심은 Refresh Token 쿠키로
@@ -9,7 +9,7 @@ export function LoginSuccessPage() {
   const { status } = useAuth()
 
   if (status === 'loading') {
-    return <p className="page-message">로그인하는 중...</p>
+    return <p className="py-24 text-center text-muted-foreground">로그인하는 중...</p>
   }
   return <Navigate to={status === 'authenticated' ? '/' : '/login?error'} replace />
 }

@@ -6,7 +6,7 @@ export function RequireAuth() {
   const { status } = useAuth()
 
   if (status === 'loading') {
-    return <p className="page-message">불러오는 중...</p>
+    return <p className="py-24 text-center text-muted-foreground">불러오는 중...</p>
   }
   if (status === 'anonymous') {
     return <Navigate to="/login" replace />

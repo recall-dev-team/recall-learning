@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { GOOGLE_LOGIN_URL } from '../api/auth'
-import { toApiError } from '../api/errors'
-import { useAuth } from '../auth/authContext'
+import { GOOGLE_LOGIN_URL } from '@/api/auth'
+import { toApiError } from '@/api/errors'
+import { useAuth } from '@/auth/authContext'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Separator } from '@/components/ui/separator'
 
 /**
  * 로그인 화면. 소셜 로그인이 실패하면 백엔드가 `/login?error`로 돌려보냅니다.
@@ -40,42 +44,59 @@ export function LoginPage() {
   }
 
   return (
-    <main className="login">
-      <h1>Recall Learning</h1>
-      {searchParams.has('error') && <p className="error">로그인하지 못했습니다. 다시 시도해 주세요.</p>}
+    <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center px-6">
+      <img src="/logo.png" alt="" className="mb-6 size-14 rounded-2xl" />
+      <h1 className="text-4xl font-extrabold tracking-tight">recall</h1>
+      <p className="mt-3 mb-10 text-muted-foreground">
+        풀고, 잊기 전에 다시 꺼내고,
+        <br />
+        모임에서 같이 고쳐요.
+      </p>
+
+      {searchParams.has('error') && (
+        <p role="alert" className="mb-4 text-sm font-bold text-wrong">
+          로그인하지 못했습니다. 다시 시도해 주세요.
+        </p>
+      )}
       {restoring ? (
-        <p className="page-message">로그인 상태를 확인하는 중...</p>
+        <p className="py-3 text-sm text-muted-foreground">로그인 상태를 확인하는 중...</p>
       ) : (
-        <a className="button" href={GOOGLE_LOGIN_URL}>
-          Google로 로그인
-        </a>
+        <Button asChild size="lg" className="h-12 text-base font-bold">
+          <a href={GOOGLE_LOGIN_URL}>Google로 로그인</a>
+        </Button>
       )}
 
       {import.meta.env.DEV && (
-        <section className="dev-login">
-          <h2>개발용 로그인</h2>
+        <section className="mt-10">
+          <Separator className="mb-6" />
           <form
-            className="dev-login-buttons"
+            className="flex items-end gap-2"
             onSubmit={(event) => {
               event.preventDefault()
               void handleDevLogin()
             }}
           >
-            <label>
-              사용자 id{' '}
-              <input
+            <div className="flex w-24 flex-col gap-1.5">
+              <Label htmlFor="dev-user-id" className="text-muted-foreground">
+                개발용 id
+              </Label>
+              <Input
+                id="dev-user-id"
                 type="number"
                 min={1}
                 value={devUserId}
                 onChange={(event) => setDevUserId(event.target.value)}
-                className="dev-login-input"
               />
-            </label>
-            <button type="submit" disabled={restoring}>
+            </div>
+            <Button type="submit" variant="outline" className="flex-1" disabled={restoring}>
               개발용 로그인
-            </button>
+            </Button>
           </form>
-          {devError && <p className="error">{devError}</p>}
+          {devError && (
+            <p role="alert" className="mt-2 text-sm text-wrong">
+              {devError}
+            </p>
+          )}
         </section>
       )}
     </main>

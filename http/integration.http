@@ -575,7 +575,8 @@ Authorization: Bearer {{t1}}
     client.test("4-7 모임 완료", function () {
         client.assert(response.status === 200, "status " + response.status);
         client.assert(response.body.status === "COMPLETED", "status " + response.body.status);
-        client.assert(response.body.rescheduled.length === 1 && response.body.rescheduled[0].questionId === client.global.get("q1") * 1, JSON.stringify(response.body.rescheduled));
+        // 같은 날 흐름이라 당겨지는 인원은 0명. 실제 당기기는 ReviewScheduleWriterTest가 검증합니다.
+        client.assert(response.body.rescheduled.length === 1 && response.body.rescheduled[0].questionId === client.global.get("q1") * 1 && response.body.rescheduled[0].affectedMembers === 0, JSON.stringify(response.body.rescheduled));
     });
 %}
 

@@ -90,7 +90,14 @@ function CurrentDiscussion({ studyId, isLeader }: { studyId: number; isLeader: b
   const [completed, setCompleted] = useState<Completed | null>(null)
 
   if (completed) {
-    return <Discussion meeting={completed.meeting} isLeader={isLeader} completion={completed.completion} />
+    return (
+      <Discussion
+        studyId={studyId}
+        meeting={completed.meeting}
+        isLeader={isLeader}
+        completion={completed.completion}
+      />
+    )
   }
   if (state.kind !== 'loaded' || state.data === null) {
     return (
@@ -116,6 +123,7 @@ function CurrentDiscussion({ studyId, isLeader }: { studyId: number; isLeader: b
   return (
     <Discussion
       key={meeting.id}
+      studyId={studyId}
       meeting={meeting}
       isLeader={isLeader}
       onCompleted={(completion) => setCompleted({ meeting, completion })}
@@ -130,6 +138,7 @@ interface DiscussionData {
 }
 
 interface DiscussionProps {
+  studyId: number
   meeting: Meeting
   isLeader: boolean
   /** 있으면 완료한 모임이라 바꾸는 기능을 감춥니다. */
@@ -137,12 +146,24 @@ interface DiscussionProps {
   onCompleted?: (completion: MeetingCompletion) => void
 }
 
+interface Loaded {
+  /** 마지막으로 받은 이 모임의 정보(제목, 날짜). */
+  meeting: Meeting
+  /** 새로고침 때 진행 중인 모임이 없거나 다른 모임이었으면 true. 다른 곳에서 완료됐거나 바뀐 것입니다. */
+  gone: boolean
+  data: DiscussionData
+  loadedAt: Date
+}
+
 /**
  * 통계·후보·안건을 함께 불러옵니다. 새로고침하는 동안에도 이전 값을 두고, 새로고침이 실패하면 이전 값 위에 실패 문구만 보여 줍니다.
  * 처음 상태가 불러오는 중이라 effect에서는 응답이 오면 결과만 넣습니다.
+ *
+ * 새로고침할 때는 진행 중인 모임도 다시 불러옵니다. 다른 곳에서 모임 날짜를 바꾸면 완료 버튼 조건이 달라지기 때문입니다.
+ * 처음에는 넘겨받은 모임을 쓰고, 완료한 뒤에는 진행 중인 모임이 없는 것이 정상이라 부르지 않습니다.
  */
-function Discussion({ meeting, isLeader, completion, onCompleted }: DiscussionProps) {
-  const [loaded, setLoaded] = useState<{ data: DiscussionData; loadedAt: Date } | null>(null)
+function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: DiscussionProps) {
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -150,10 +171,18 @@ function Discussion({ meeting, isLeader, completion, onCompleted }: DiscussionPr
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchQuestionStats(meetingId), fetchCandidates(meetingId), fetchAgenda(meetingId)]).then(
-      ([stats, candidates, agenda]) => {
+    const currentRequest: Promise<Meeting | null> =
+      attempt === 0 || completion ? Promise.resolve(meeting) : fetchCurrentMeeting(studyId)
+    Promise.all([currentRequest, fetchQuestionStats(meetingId), fetchCandidates(meetingId), fetchAgenda(meetingId)]).then(
+      ([current, stats, candidates, agenda]) => {
         if (!cancelled) {
-          setLoaded({ data: { stats, candidates, agenda }, loadedAt: new Date() })
+          const same = current?.id === meetingId
+          setLoaded((previous) => ({
+            meeting: same && current ? current : (previous?.meeting ?? meeting),
+            gone: !same,
+            data: { stats, candidates, agenda },
+            loadedAt: new Date(),
+          }))
           setError(null)
           setRefreshing(false)
         }
@@ -168,7 +197,7 @@ function Discussion({ meeting, isLeader, completion, onCompleted }: DiscussionPr
     return () => {
       cancelled = true
     }
-  }, [meetingId, attempt])
+  }, [studyId, meeting, meetingId, completion, attempt])
 
   const refresh = () => {
     setRefreshing(true)
@@ -179,18 +208,24 @@ function Discussion({ meeting, isLeader, completion, onCompleted }: DiscussionPr
     refresh()
   }
 
-  const editable = isLeader && !completion
+  // 안건 확정 응답이 곧 최신 안건이라 바로 넣습니다. 다시 불러오기를 기다리는 동안 이전 안건으로 다시 확정되지 않게 하려는 것입니다.
+  const applyAgenda = (agenda: AgendaItem[]) =>
+    setLoaded((previous) => previous && { ...previous, data: { ...previous.data, agenda } })
+
+  const shown = loaded?.meeting ?? meeting
+  const gone = loaded?.gone ?? false
+  const editable = isLeader && !completion && !gone
   const questionText = (questionId: number) =>
     loaded?.data.stats.find((stat) => stat.questionId === questionId)?.question ?? `문제 ${questionId}`
 
   return (
     <section>
       <PageHeader
-        eyebrow={`${meeting.title} · ${formatDay(meeting.meetingDate)}`}
+        eyebrow={`${shown.title} · ${formatDay(shown.meetingDate)}`}
         title="토론"
         action={
           editable && loaded && onCompleted ? (
-            <CompleteButton meeting={meeting} agenda={loaded.data.agenda} onCompleted={onCompleted} />
+            <CompleteButton meeting={shown} agenda={loaded.data.agenda} onCompleted={onCompleted} />
           ) : undefined
         }
       />
@@ -204,7 +239,17 @@ function Discussion({ meeting, isLeader, completion, onCompleted }: DiscussionPr
           )}
         </div>
       )}
-      {loaded ? (
+      {gone ? (
+        <Empty
+          title="이 모임은 더 이상 진행 중이 아니에요"
+          description="다른 곳에서 모임을 완료했거나 새 모임이 시작됐어요."
+          action={
+            <Button asChild variant="outline">
+              <Link to="/meeting">모임으로</Link>
+            </Button>
+          }
+        />
+      ) : loaded ? (
         <div className="flex flex-col gap-12 pt-4">
           {completion && <CompletionSummary completion={completion} questionText={questionText} />}
           <AgendaSection
@@ -218,7 +263,7 @@ function Discussion({ meeting, isLeader, completion, onCompleted }: DiscussionPr
             meetingId={meetingId}
             data={loaded.data}
             editable={editable}
-            onConfirmed={refresh}
+            onConfirmed={applyAgenda}
           />
         </div>
       ) : error !== null ? (
@@ -559,7 +604,7 @@ function SelectSection({
   meetingId: number
   data: DiscussionData
   editable: boolean
-  onConfirmed: () => void
+  onConfirmed: (agenda: AgendaItem[]) => void
 }) {
   const { stats, candidates, agenda } = data
   const [edited, setEdited] = useState<Set<number> | null>(null)
@@ -588,12 +633,12 @@ function SelectSection({
     setError(null)
     try {
       // 서버는 안건을 범위 순서로 돌려주므로 보낼 때도 범위 순서로 맞춥니다.
-      await confirmAgenda(
+      const agenda = await confirmAgenda(
         meetingId,
         stats.map((stat) => stat.questionId).filter((questionId) => selected.has(questionId)),
       )
       setEdited(null)
-      onConfirmed()
+      onConfirmed(agenda)
     } catch (confirmError) {
       setError(toApiError(confirmError).message)
     } finally {

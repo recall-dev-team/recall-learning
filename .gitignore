@@ -5,6 +5,9 @@
 CLAUDE.local.md
 .claude/settings.local.json
 
+### 배포 서버에 올린 프론트엔드 빌드 결과 ###
+deploy/frontend-dist/
+
 ### Gradle ###
 .gradle
 build/

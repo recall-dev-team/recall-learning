@@ -3,7 +3,13 @@
 #   sudo certbot certonly --standalone -d <SERVER_NAME>
 #   standalone은 80번 포트를 직접 써서 nginx가 떠 있으면 갱신이 실패합니다. 서버는 발표 뒤 삭제해 90일 안에 갱신하지 않습니다.
 #   갱신이 필요하면 이 폴더에서: sudo certbot renew --pre-hook "docker compose stop nginx" --post-hook "docker compose start nginx"
-# 실행: 이 폴더에서 docker compose up -d --build
+# 실행: 이 폴더에서 docker compose up -d --build (frontend-dist 폴더가 없으면 먼저 mkdir frontend-dist)
+# 화면: 서버가 아니라 PC에서 빌드해 올립니다(Node 24). 저장소 루트에서 실행하며, nginx를 다시 띄우지 않아도 바로 반영됩니다.
+#   cd frontend
+#   npm ci
+#   npm run build
+#   cd ..
+#   scp -r frontend/dist/* <user>@<서버>:recall-learning/deploy/frontend-dist/
 name: recall-learning-prod
 
 services:

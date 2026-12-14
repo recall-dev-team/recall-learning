@@ -6,11 +6,14 @@ import { AttemptPage } from './pages/AttemptPage'
 import { FirstAnswersPage } from './pages/FirstAnswersPage'
 import { LoginPage } from './pages/LoginPage'
 import { LoginSuccessPage } from './pages/LoginSuccessPage'
+import { MeetingFormPage } from './pages/MeetingFormPage'
+import { MeetingPage } from './pages/MeetingPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProblemSetDetailPage } from './pages/ProblemSetDetailPage'
 import { ProblemSetUploadPage } from './pages/ProblemSetUploadPage'
 import { ProblemSetsPage } from './pages/ProblemSetsPage'
 import { SolvePage } from './pages/SolvePage'
+import { StudyPage } from './pages/StudyPage'
 import { TodayPage } from './pages/TodayPage'
 
 /**
@@ -33,6 +36,10 @@ export default function App() {
               <Route path="problem-sets" element={<ProblemSetsPage />} />
               <Route path="problem-sets/new" element={<ProblemSetUploadPage />} />
               <Route path="problem-sets/:setId" element={<ProblemSetDetailPage />} />
+              <Route path="study" element={<StudyPage />} />
+              <Route path="meeting" element={<MeetingPage />} />
+              <Route path="meeting/new" element={<MeetingFormPage mode="create" />} />
+              <Route path="meeting/edit" element={<MeetingFormPage mode="edit" />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFoundPage />} />

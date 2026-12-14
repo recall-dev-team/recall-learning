@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils'
 const MENU = [
   { to: '/', label: '오늘', end: true },
   { to: '/problem-sets', label: '문제집', end: false },
+  { to: '/study', label: '스터디', end: false },
+  { to: '/meeting', label: '모임', end: false },
 ]
 
 /** 로그인한 화면의 공통 틀(머리글 + 본문). 로그아웃이 실패하면 로그인 상태를 두고 다시 시도하게 합니다. */

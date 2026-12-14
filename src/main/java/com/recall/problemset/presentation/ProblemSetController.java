@@ -2,6 +2,8 @@ package com.recall.problemset.presentation;
 
 import com.recall.global.error.BusinessException;
 import com.recall.problemset.application.ProblemSetService;
+import com.recall.problemset.application.dto.ProblemSetDetailResponse;
+import com.recall.problemset.application.dto.ProblemSetGuideResponse;
 import com.recall.problemset.application.dto.ProblemSetResponse;
 import com.recall.problemset.application.dto.ProblemSetSummaryResponse;
 import com.recall.problemset.application.dto.UploadProblemSetRequest;
@@ -15,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,19 +26,19 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 문제집 보관함 API (docs/API_SPEC.md §4).
+ * 문제집 보관함 API와 문제집 만들기 안내 (docs/API_SPEC.md "문제집").
  *
- * <p>업로드 본문은 {@code @RequestBody}로 받지 않고 직접 읽습니다. 요청 크기 1MB 제한(10-3)을 본문을 메모리에 다 올리기 전에
+ * <p>업로드 본문은 {@code @RequestBody}로 받지 않고 직접 읽습니다. 요청 크기 1MB 제한을 본문을 메모리에 다 올리기 전에
  * 확인하고, JSON 문법 오류와 크기 초과를 공통 {@code VALIDATION_ERROR}가 아니라 명세의 {@code INVALID_PROBLEM_SET}으로
  * 돌려주기 위해서입니다.
  *
  * <p>본문을 직접 읽으면 Spring이 {@code Content-Type}을 확인하지 않으므로 {@code consumes}로 JSON만 받습니다. 다른 타입은
- * 다른 API와 같이 415 {@code UNSUPPORTED_MEDIA_TYPE}입니다 (docs/API_SPEC.md §0.4).
+ * 다른 API와 같이 415 {@code UNSUPPORTED_MEDIA_TYPE}입니다 (docs/API_SPEC.md "오류 응답").
  */
 @RestController
 public class ProblemSetController {
 
-    /** 업로드 요청 본문의 최대 크기 (10-3). */
+    /** 업로드 요청 본문의 최대 크기 (docs/DOMAIN_RULES.md "문제집"). */
     static final int MAX_UPLOAD_BYTES = 1024 * 1024;
 
     private final ProblemSetService problemSetService;
@@ -57,6 +60,22 @@ public class ProblemSetController {
     @GetMapping("/api/studies/{studyId}/problem-sets")
     public List<ProblemSetSummaryResponse> list(@AuthenticationPrincipal Long userId, @PathVariable Long studyId) {
         return problemSetService.list(userId, studyId);
+    }
+
+    @GetMapping("/api/problem-sets/{setId}")
+    public ProblemSetDetailResponse detail(@AuthenticationPrincipal Long userId, @PathVariable Long setId) {
+        return problemSetService.detail(userId, setId);
+    }
+
+    @DeleteMapping("/api/problem-sets/{setId}")
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal Long userId, @PathVariable Long setId) {
+        problemSetService.delete(userId, setId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/api/guides/problem-set")
+    public ProblemSetGuideResponse guide() {
+        return problemSetService.guide();
     }
 
     /**

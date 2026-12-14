@@ -14,7 +14,7 @@ import org.hibernate.type.SqlTypes;
  * 한 번의 풀이. 제출 시각은 {@code createdAt}입니다.
  *
  * <p>{@code firstFlag}는 첫 풀이만 1, {@code openFlag}는 채점 전에만 1이고 나머지는 null입니다.
- * 두 값은 DB 고유 제약(user_id, question_id, flag)이 중복 제출을 막는 데 쓰입니다 (docs/ERD.md §5).
+ * 두 값은 DB 고유 제약(user_id, question_id, flag)이 중복 제출을 막는 데 쓰입니다 (docs/ERD.md "고유 제약").
  */
 @Entity
 public class Attempt extends BaseEntity {

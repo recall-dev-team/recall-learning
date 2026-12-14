@@ -12,7 +12,7 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /**
- * meeting에 제공하는 learning 계약: 첫 풀이 통계, 범위 진행 현황, 학습 시작 여부 (docs/ARCHITECTURE.md §6).
+ * meeting에 제공하는 learning 계약: 첫 풀이 통계, 범위 진행 현황, 학습 시작 여부.
  *
  * <p>공통 규칙: 권한은 부르는 쪽이 먼저 확인하고, 이 계약은 다시 확인하지 않습니다. 새 트랜잭션을 열지 않고
  * 부르는 쪽 트랜잭션에 참여합니다. 통계는 활동 중인(ACTIVE) 구성원의 기록만 세며, {@link #hasAnyAttempt}만 예외입니다.

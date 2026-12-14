@@ -25,6 +25,9 @@ public interface AttemptRepository {
     /** {@code userIds}의 첫 풀이 채점 완료 수를 사용자별로 셉니다. 한 건도 없는 사용자는 결과에 없습니다. */
     List<MemberCompletedCount> countGradedFirstAttemptsByUser(Collection<Long> questionIds, Collection<Long> userIds);
 
+    /** {@code userIds}의 그 문제 첫 풀이 중 채점 완료만. 순서는 정하지 않습니다. */
+    List<GradedFirstAnswer> findGradedFirstAnswers(Long questionId, Collection<Long> userIds);
+
     /** 그 문제들에 제출 기록이 하나라도 있는지(채점 전·탈퇴자 포함). */
     boolean existsByQuestionIdIn(Collection<Long> questionIds);
 

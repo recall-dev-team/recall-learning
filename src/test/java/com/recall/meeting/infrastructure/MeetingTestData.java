@@ -67,7 +67,69 @@ public final class MeetingTestData {
     }
 
     public Meeting saveMeeting(long studyId, String title) {
-        return meetingRepository.save(Meeting.create(studyId, title, LocalDate.of(2026, 12, 16)));
+        return saveMeeting(studyId, title, LocalDate.of(2026, 12, 16));
+    }
+
+    public Meeting saveMeeting(long studyId, String title, LocalDate meetingDate) {
+        return meetingRepository.save(Meeting.create(studyId, title, meetingDate));
+    }
+
+    public long insertUser(String nickname) {
+        long id = insert("INSERT INTO users (provider, provider_id, nickname, last_login_at, created_at, updated_at) "
+                + "VALUES ('DEV', ?, '" + nickname + "', NOW(6), NOW(6), NOW(6))", "meeting-" + UUID.randomUUID());
+        userIds.add(id);
+        return id;
+    }
+
+    /** 활동 중인 구성원으로 넣습니다. {@code role}은 {@code LEADER} 또는 {@code MEMBER}. */
+    public void insertMember(long studyId, long userId, String role) {
+        jdbc.update("INSERT INTO study_member (study_id, user_id, role, status, active_flag, created_at, updated_at) "
+                + "VALUES (?, ?, ?, 'ACTIVE', 1, NOW(6), NOW(6))", studyId, userId, role);
+    }
+
+    public long problemSetIdOf(long questionId) {
+        return jdbc.queryForObject("SELECT problem_set_id FROM question WHERE id = ?", Long.class, questionId);
+    }
+
+    public boolean inUse(long problemSetId) {
+        return Boolean.TRUE.equals(
+                jdbc.queryForObject("SELECT in_use FROM problem_set WHERE id = ?", Boolean.class, problemSetId));
+    }
+
+    /** 첫 풀이를 넣습니다. {@code graded}면 O로 채점한 풀이, 아니면 채점 전 풀이입니다. */
+    public void insertFirstAttempt(long userId, long questionId, boolean graded) {
+        if (graded) {
+            jdbc.update("INSERT INTO attempt (user_id, question_id, answer, confidence, criterion_snapshot, status, "
+                    + "result, graded_at, first_flag, open_flag, created_at, updated_at) VALUES (?, ?, '답', "
+                    + "'CONFIDENT', '기준', 'GRADED', 'O', NOW(6), 1, NULL, NOW(6), NOW(6))", userId, questionId);
+        } else {
+            jdbc.update("INSERT INTO attempt (user_id, question_id, answer, confidence, criterion_snapshot, status, "
+                    + "result, graded_at, first_flag, open_flag, created_at, updated_at) VALUES (?, ?, '답', "
+                    + "'CONFIDENT', '기준', 'SUBMITTED', NULL, NULL, 1, 1, NOW(6), NOW(6))", userId, questionId);
+        }
+    }
+
+    /** 채점까지 마친 첫 풀이를 넣습니다. {@code result}는 {@code O} 또는 {@code X}, {@code confidence}는 {@code CONFIDENT} 또는 {@code UNSURE}. */
+    public void insertGradedFirstAttempt(long userId, long questionId, String result, String confidence) {
+        jdbc.update("INSERT INTO attempt (user_id, question_id, answer, confidence, criterion_snapshot, status, "
+                + "result, graded_at, first_flag, open_flag, created_at, updated_at) VALUES (?, ?, '답', ?, '기준', "
+                + "'GRADED', ?, NOW(6), 1, NULL, NOW(6), NOW(6))", userId, questionId, confidence, result);
+    }
+
+    /** 복습 상태를 넣습니다(단계 1). */
+    public void insertReviewState(long userId, long questionId, LocalDate nextReviewDate) {
+        jdbc.update("INSERT INTO review_state (user_id, question_id, step, next_review_date, last_confident_wrong, "
+                + "version, created_at, updated_at) VALUES (?, ?, 1, ?, FALSE, 0, NOW(6), NOW(6))",
+                userId, questionId, nextReviewDate);
+    }
+
+    public LocalDate nextReviewDate(long userId, long questionId) {
+        return jdbc.queryForObject("SELECT next_review_date FROM review_state WHERE user_id = ? AND question_id = ?",
+                LocalDate.class, userId, questionId);
+    }
+
+    public String criterionOf(long questionId) {
+        return jdbc.queryForObject("SELECT criterion FROM question WHERE id = ?", String.class, questionId);
     }
 
     public Meeting saveCompletedMeeting(long studyId, String title, LocalDateTime completedAt) {
@@ -85,12 +147,19 @@ public final class MeetingTestData {
 
     public void cleanUp() {
         for (Long studyId : studyIds) {
+            jdbc.update("DELETE a FROM attempt a JOIN question q ON a.question_id = q.id "
+                    + "JOIN problem_set ps ON q.problem_set_id = ps.id WHERE ps.study_id = ?", studyId);
+            jdbc.update("DELETE rs FROM review_state rs JOIN question q ON rs.question_id = q.id "
+                    + "JOIN problem_set ps ON q.problem_set_id = ps.id WHERE ps.study_id = ?", studyId);
+            jdbc.update("DELETE ai FROM agenda_item ai JOIN meeting m ON ai.meeting_id = m.id "
+                    + "WHERE m.study_id = ?", studyId);
             jdbc.update("DELETE mq FROM meeting_question mq JOIN meeting m ON mq.meeting_id = m.id "
                     + "WHERE m.study_id = ?", studyId);
             jdbc.update("DELETE FROM meeting WHERE study_id = ?", studyId);
             jdbc.update("DELETE q FROM question q JOIN problem_set ps ON q.problem_set_id = ps.id "
                     + "WHERE ps.study_id = ?", studyId);
             jdbc.update("DELETE FROM problem_set WHERE study_id = ?", studyId);
+            jdbc.update("DELETE FROM study_member WHERE study_id = ?", studyId);
             jdbc.update("DELETE FROM study WHERE id = ?", studyId);
         }
         for (Long userId : userIds) {

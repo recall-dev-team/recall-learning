@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * meeting에 제공하는 learning 계약: 공동 복습 반영 (docs/ARCHITECTURE.md §6).
+ * meeting에 제공하는 learning 계약: 공동 복습 반영.
  *
  * <p>공통 규칙: 권한은 부르는 쪽이 먼저 확인하고, 이 계약은 다시 확인하지 않습니다. 새 트랜잭션을 열지 않고
  * 모임 완료 트랜잭션에 참여합니다. 그래야 일부 구성원에게만 반영되는 일이 없습니다.

@@ -3,7 +3,7 @@ package com.recall.learning.domain;
 import java.time.LocalDate;
 
 /**
- * 오늘의 학습 복습 목록에서 그 문제가 나온 이유입니다 (docs/API_SPEC.md §6).
+ * 오늘의 학습 복습 목록에서 그 문제가 나온 이유입니다 (docs/API_SPEC.md "GET /api/learning/today").
  *
  * <p>확신 오답이 가장 먼저이고, 아니면 예정일이 지났는지(OVERDUE) 오늘인지(DUE_TODAY)로 나눕니다.
  */

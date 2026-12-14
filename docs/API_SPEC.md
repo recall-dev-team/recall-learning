@@ -122,7 +122,17 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
 
 ### GET /api/guides/problem-set
 
-문제 생성 프롬프트, JSON 형식, 예시를 돌려준다.
+```json
+{
+  "prompt": "아래 학습 자료로 인출 학습용 문제집을 만들어 주세요. ...",
+  "format": "JSON 객체 하나를 올립니다. ...",
+  "example": { "title": "운영체제 3장: 프로세스와 스레드", "questions": [ { "question": "...", "answer": "...", "criterion": "..." } ] }
+}
+```
+
+- `prompt`: LLM에 붙여 넣을 문제 생성 프롬프트
+- `format`: 업로드 형식과 제한
+- `example`: 업로드 요청 본문과 같은 모양의 예시
 
 ### POST /api/studies/{studyId}/problem-sets
 
@@ -243,6 +253,7 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
 ```
 
 - `completed`: 범위 문제 중 첫 풀이 채점을 끝낸 수
+- `me.remainingNew`: 범위 문제 수 − `me.completed`. 제출하고 채점하지 않은 문제도 남은 수에 들어간다
 
 ## 개인 학습
 
@@ -328,10 +339,13 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
   "questionId": 101,
   "currentCriterion": "실행 단위와 메모리 공유 여부의 차이를 모두 설명하면 O",
   "answers": [
-    { "answer": "프로세스는 독립된 메모리, 스레드는 공유", "confidence": "CONFIDENT", "result": "O", "criterionAtThatTime": "..." }
+    { "answer": "프로세스는 독립된 메모리, 스레드는 공유", "confidence": "CONFIDENT", "result": "O", "criterionAtThatTime": "...", "mine": true },
+    { "answer": "스레드가 더 가볍다", "confidence": "UNSURE", "result": "X", "criterionAtThatTime": "...", "mine": false }
   ]
 }
 ```
+
+- `mine`은 모든 답에 들어가고, 요청한 사람의 답이면 `true`다.
 
 ## 토론
 
@@ -342,6 +356,8 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
   { "questionId": 101, "question": "프로세스와 스레드의 차이는?", "firstAttempts": 4, "oCount": 3, "xCount": 1, "correctRate": 0.75, "confidentWrong": 0 }
 ]
 ```
+
+- `correctRate`: `oCount ÷ firstAttempts`. 첫 풀이가 없으면 0
 
 ### GET /api/meetings/{meetingId}/candidates
 
@@ -375,7 +391,7 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
 
 ### GET /api/meetings/{meetingId}/agenda
 
-PUT의 200과 같은 모양. 결과를 저장한 안건은 `result`가 채워진다.
+PUT의 200과 같은 모양. 결과를 저장한 안건은 `result`가 채워진다. `result`는 `conclusion`, `criterionChanged`이고 O 기준은 넣지 않는다.
 
 ### PUT /api/meetings/{meetingId}/agenda/{questionId}/result
 

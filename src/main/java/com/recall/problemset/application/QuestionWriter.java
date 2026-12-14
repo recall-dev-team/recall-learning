@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
  * meeting에 제공하는 problemset 계약: O 기준 변경 (docs/ARCHITECTURE.md §6).
  *
  * <p>공통 규칙: 권한은 부르는 쪽이 먼저 확인하고, 이 계약은 다시 확인하지 않습니다. 새 트랜잭션을 열지 않고
- * 부르는 쪽 트랜잭션(모임 완료)에 참여합니다. 트랜잭션 없이 불려도 변경이 사라지지 않도록 {@code REQUIRED}로 둡니다.
+ * 부르는 쪽 트랜잭션(토론 결과 저장)에 참여합니다. 트랜잭션 없이 불려도 변경이 사라지지 않도록 {@code REQUIRED}로 둡니다.
  */
 @Component
 public class QuestionWriter {

@@ -1,7 +1,9 @@
 package com.recall.learning.presentation;
 
 import com.recall.learning.application.AttemptService;
+import com.recall.learning.application.FirstAnswerService;
 import com.recall.learning.application.TodayLearningService;
+import com.recall.learning.application.dto.FirstAnswersResponse;
 import com.recall.learning.application.dto.QuestionToSolveResponse;
 import com.recall.learning.application.dto.SubmitAttemptRequest;
 import com.recall.learning.application.dto.SubmitAttemptResponse;
@@ -20,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 학습 API 중 오늘의 학습, 문제 보기와 풀이 제출입니다 (docs/API_SPEC.md §6). */
+/** 학습 API 중 오늘의 학습, 문제 보기, 풀이 제출, 첫 답변 비교입니다 (docs/API_SPEC.md "개인 학습"). */
 @RestController
 @RequestMapping("/api/learning")
 public class LearningController {
@@ -30,10 +32,13 @@ public class LearningController {
 
     private final AttemptService attemptService;
     private final TodayLearningService todayLearningService;
+    private final FirstAnswerService firstAnswerService;
 
-    public LearningController(AttemptService attemptService, TodayLearningService todayLearningService) {
+    public LearningController(AttemptService attemptService, TodayLearningService todayLearningService,
+            FirstAnswerService firstAnswerService) {
         this.attemptService = attemptService;
         this.todayLearningService = todayLearningService;
+        this.firstAnswerService = firstAnswerService;
     }
 
     /** 개수는 1~{@value #MAX_LIMIT}이고, 벗어나면 400 {@code VALIDATION_ERROR}입니다. */
@@ -54,5 +59,10 @@ public class LearningController {
     public ResponseEntity<SubmitAttemptResponse> submit(@AuthenticationPrincipal Long userId,
             @PathVariable Long questionId, @Valid @RequestBody SubmitAttemptRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(attemptService.submit(userId, questionId, request));
+    }
+
+    @GetMapping("/questions/{questionId}/first-answers")
+    public FirstAnswersResponse firstAnswers(@AuthenticationPrincipal Long userId, @PathVariable Long questionId) {
+        return firstAnswerService.firstAnswers(userId, questionId);
     }
 }

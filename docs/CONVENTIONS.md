@@ -163,7 +163,7 @@ user ◀── study ◀── problemset ◀── learning ◀── meeting
 - Access Token은 메모리에만 둔다. `localStorage`에 두지 않는다.
 - 화면은 `frontend/src/components/ui`(shadcn/ui)와 `frontend/src/components`의 공통 부품으로 만든다. 없는 부품은 `npx shadcn@latest add <이름>`으로 추가하고, 애니메이션 부품처럼 의존성이 따라오는 것은 따로 동의를 받는다.
 - 색은 `frontend/src/index.css` 테마의 이름(`primary`, `review`, `correct`, `wrong`, `caution`, `muted-foreground` 등)으로만 쓰고 색 값을 화면에 직접 적지 않는다. 주색(청록)은 누를 곳과 정답, 남색은 복습에만 쓴다.
-- 불러오는 중, 빈 목록, 오류는 `StatusView`의 `Loading`, `Empty`, `ErrorState`로 보여 준다. 문제집 보관함(`ProblemSetsPage`)이 기준 화면이다.
+- 불러오는 중, 빈 목록, 오류는 `StatusView`의 `Loading`, `Empty`, `ErrorState`로 보여 준다. 한 화면에 여러 블록이 있으면 블록 안의 빈 목록은 짧은 문구로 보여 준다. 문제집 보관함(`ProblemSetsPage`)이 기준 화면이다.
 
 ### 테스트
 

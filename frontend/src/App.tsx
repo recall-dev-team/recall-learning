@@ -3,6 +3,7 @@ import { AuthProvider } from './auth/AuthProvider'
 import { RequireAuth } from './auth/RequireAuth'
 import { Layout } from './components/Layout'
 import { AttemptPage } from './pages/AttemptPage'
+import { DiscussionPage } from './pages/DiscussionPage'
 import { FirstAnswersPage } from './pages/FirstAnswersPage'
 import { LoginPage } from './pages/LoginPage'
 import { LoginSuccessPage } from './pages/LoginSuccessPage'
@@ -40,6 +41,7 @@ export default function App() {
               <Route path="meeting" element={<MeetingPage />} />
               <Route path="meeting/new" element={<MeetingFormPage mode="create" />} />
               <Route path="meeting/edit" element={<MeetingFormPage mode="edit" />} />
+              <Route path="meeting/discussion" element={<DiscussionPage />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFoundPage />} />

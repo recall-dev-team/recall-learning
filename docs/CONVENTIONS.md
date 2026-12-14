@@ -37,9 +37,9 @@ Issue → 브랜치 → PR → 리뷰 → Squash merge. 모든 작업은 Issue�
 직접 지켜야 하는 규칙:
 
 - **공통 변경은 리뷰 요청 전과 병합 직전에 최신 `main`을 반영한다.** `git merge origin/main` 또는 PR의 **Update branch**를 쓰고, rebase와 강제 Push는 하지 않는다. 반영한 커밋에서 CI가 다시 통과했는지 확인해 PR에 적는다. 공통 변경은 다음 파일을 바꾸는 PR이다.
-  - `global/`, `build.gradle.kts`, `src/main/resources/application*.yml`
+  - `global/`, `backend/build.gradle.kts`, `backend/src/main/resources/application*.yml`
   - 다른 도메인이 부르는 계약(`*Reader`, `*Writer`), [API_SPEC.md](API_SPEC.md)의 요청·응답·오류
-  - `src/main/resources/db/migration/`
+  - `backend/src/main/resources/db/migration/`
 - **`main`의 CI가 실패하면 고치는 것이 먼저다.** 원인 PR 작성자가 수정 PR이나 되돌리는 PR을 올리고, `main` CI가 다시 통과할 때까지 다른 PR은 병합하지 않는다.
 - 병합은 사람이 한다.
 

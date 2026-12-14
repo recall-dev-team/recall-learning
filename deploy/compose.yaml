@@ -26,7 +26,7 @@ services:
 
   app:
     build:
-      context: ..
+      context: ../backend
     restart: unless-stopped
     environment:
       DB_URL: jdbc:mysql://mysql:3306/${DB_NAME}

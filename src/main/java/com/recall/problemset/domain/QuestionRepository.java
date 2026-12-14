@@ -21,4 +21,10 @@ public interface QuestionRepository {
 
     /** 문제집별 문제 수. 문제가 없는 문제집은 결과에 없습니다. */
     List<QuestionCount> countByProblemSetIds(Collection<Long> problemSetIds);
+
+    /**
+     * 문제집의 문제를 한 번에 지웁니다(문제집을 지우기 전에). 지운 행 수를 돌려줍니다. DB에서 바로 지우므로, 지우기 전에 쌓인
+     * 변경을 반영하고 끝나면 영속성 컨텍스트를 비웁니다(이미 불러온 문제가 지워진 행을 가리키지 않게).
+     */
+    int deleteByProblemSetId(Long problemSetId);
 }

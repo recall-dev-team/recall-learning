@@ -122,7 +122,17 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
 
 ### GET /api/guides/problem-set
 
-문제 생성 프롬프트, JSON 형식, 예시를 돌려준다.
+```json
+{
+  "prompt": "아래 학습 자료로 인출 학습용 문제집을 만들어 주세요. ...",
+  "format": "JSON 객체 하나를 올립니다. ...",
+  "example": { "title": "운영체제 3장: 프로세스와 스레드", "questions": [ { "question": "...", "answer": "...", "criterion": "..." } ] }
+}
+```
+
+- `prompt`: LLM에 붙여 넣을 문제 생성 프롬프트
+- `format`: 업로드 형식과 제한
+- `example`: 업로드 요청 본문과 같은 모양의 예시
 
 ### POST /api/studies/{studyId}/problem-sets
 

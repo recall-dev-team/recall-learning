@@ -85,6 +85,17 @@ button,
   display: flex;
   gap: 0.5rem;
   justify-content: center;
+  align-items: center;
+}
+
+.dev-login-input {
+  width: 5rem;
+  padding: 0.4rem;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .info {

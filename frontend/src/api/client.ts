@@ -11,9 +11,11 @@ import { toApiError } from './errors'
  * - 그 밖의 401이거나 refresh가 실패하면 토큰을 지우고 로그인 화면으로 보냅니다(onUnauthenticated).
  * - 실패는 모두 ApiError로 바꿔 던집니다.
  */
+const TIMEOUT_MS = 10_000
+
 export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
-  timeout: 10_000,
+  timeout: TIMEOUT_MS,
 })
 
 /** 인증 오류 코드. 정본은 백엔드 `UserErrorCode`입니다. */
@@ -30,8 +32,9 @@ let refreshing: Promise<string> | null = null
 /** Refresh Token 쿠키로 새 Access Token을 받습니다. 동시에 불려도 요청은 하나만 보냅니다. */
 export function refreshAccessToken(): Promise<string> {
   if (!refreshing) {
+    // api 인스턴스를 쓰면 인터셉터가 다시 돌므로 기본 axios를 쓰고, 응답이 없을 때 계속 기다리지 않도록 제한 시간만 따로 줍니다.
     refreshing = axios
-      .post<TokenResponse>(REFRESH_URL)
+      .post<TokenResponse>(REFRESH_URL, null, { timeout: TIMEOUT_MS })
       .then((response) => {
         tokenStore.set(response.data.accessToken)
         return response.data.accessToken

@@ -11,7 +11,8 @@ type LoadState =
   | { kind: 'error'; error: unknown }
   | { kind: 'loaded'; problemSets: ProblemSetSummary[] }
 
-const dateFormat = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric' })
+// 하루의 기준이 한국 시간이므로 브라우저 시간대와 상관없이 한국 날짜로 보여 줍니다.
+const dateFormat = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', timeZone: 'Asia/Seoul' })
 
 /**
  * 문제집 보관함. 다른 화면이 따라 만들 기준 화면입니다: 제목 줄(PageHeader), 불러오는 중·빈 목록·오류(StatusView),

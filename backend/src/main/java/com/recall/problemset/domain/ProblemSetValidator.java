@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 업로드한 문제집 JSON의 형식 규칙입니다 (docs/API_SPEC.md §4, 10-3).
+ * 업로드한 문제집 JSON의 형식 규칙입니다 (docs/DOMAIN_RULES.md "문제집").
  *
  * <p>틀린 곳을 한 번에 고칠 수 있도록 첫 오류에서 멈추지 않고 모든 위반을 모읍니다. {@code index}는 문제의 순서(1부터)이고,
  * 문제집 전체에 대한 위반({@code title}, {@code questions})은 {@code index}가 {@code null}입니다.

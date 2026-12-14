@@ -32,7 +32,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * Access Token 재발급 {@code POST /api/auth/refresh}와 로그아웃 {@code POST /api/auth/logout}을 확인합니다
- * (docs/API_SPEC.md §2, §9).
+ * (docs/API_SPEC.md "POST /api/auth/refresh", "POST /api/auth/logout").
  */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -112,7 +112,7 @@ class AuthControllerTest {
 
     @Test
     void refreshAfterLogoutIsInvalidRefreshToken() throws Exception {
-        // API_SPEC §9 "로그아웃 뒤 갱신"
+        // 로그아웃한 Refresh Token으로는 다시 받을 수 없다
         TokenIssueResult tokens = authService.devLogin(newUserId());
         logout(tokens.accessToken(), tokens.refreshToken()).andExpect(status().isOk());
 

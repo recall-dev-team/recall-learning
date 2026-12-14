@@ -15,7 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * {@code Authorization: Bearer} 헤더의 Access Token을 검증해 User id(Long)를 인증 정보로 넣습니다.
- * 컨트롤러는 {@code @AuthenticationPrincipal Long userId}로 받습니다 (docs/ARCHITECTURE.md §7).
+ * 컨트롤러는 {@code @AuthenticationPrincipal Long userId}로 받습니다 (docs/CONVENTIONS.md "공통 규칙").
  *
  * <p>토큰이 만료됐거나 잘못됐으면 응답을 직접 쓰지 않고, 오류 코드를 요청 속성 {@link #ERROR_CODE_ATTRIBUTE}에 적은 뒤
  * 인증 없이 다음으로 넘깁니다. 인증이 필요한 경로면 {@link JwtAuthenticationEntryPoint}가 그 코드로 401을 응답하고,

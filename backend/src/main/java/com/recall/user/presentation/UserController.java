@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 내 정보 API입니다 (docs/API_SPEC.md §2 "GET /api/users/me").
+ * 내 정보 API입니다 (docs/API_SPEC.md "GET /api/users/me").
  */
 @RestController
 @RequestMapping("/api/users")

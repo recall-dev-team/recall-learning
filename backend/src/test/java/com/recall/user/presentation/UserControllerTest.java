@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 내 정보 조회 {@code GET /api/users/me}를 확인합니다 (docs/API_SPEC.md §2, §9).
+ * 내 정보 조회 {@code GET /api/users/me}를 확인합니다 (docs/API_SPEC.md "GET /api/users/me").
  *
  * <p>소속 스터디는 study의 실제 계약({@code StudyAccessReader})으로 채우므로 스터디·구성원 행을 DB에 직접 넣습니다.
  * 테스트마다 롤백됩니다.
@@ -85,7 +85,6 @@ class UserControllerTest {
 
     @Test
     void meWithoutTokenIsUnauthenticated() throws Exception {
-        // API_SPEC §9 "토큰 없이 API 요청"
         mockMvc.perform(get("/api/users/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
@@ -93,7 +92,6 @@ class UserControllerTest {
 
     @Test
     void meWithInvalidTokenIsInvalidToken() throws Exception {
-        // API_SPEC §9 "서명이 틀린 토큰"
         mockMvc.perform(get("/api/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer abc.def.ghi"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_TOKEN"));

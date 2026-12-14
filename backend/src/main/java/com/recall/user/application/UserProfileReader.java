@@ -9,7 +9,7 @@ import java.util.Objects;
 import org.springframework.stereotype.Component;
 
 /**
- * 다른 도메인에 제공하는 user 계약: 닉네임 조회 (docs/ARCHITECTURE.md §6).
+ * 다른 도메인에 제공하는 user 계약: 닉네임 조회 (docs/CONVENTIONS.md "도메인 간 계약").
  *
  * <p>study(구성원 목록), problemset(보관함 {@code uploaderNickname}), meeting(학습 현황 {@code members[].nickname})이 부릅니다.
  *

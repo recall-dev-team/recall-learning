@@ -3,7 +3,7 @@ package com.recall.global.error;
 import java.util.List;
 
 /**
- * 오류 응답 본문 {@code { "code", "message", "details" }}입니다 (docs/API_SPEC.md §0.4).
+ * 오류 응답 본문 {@code { "code", "message", "details" }}입니다 (docs/API_SPEC.md "오류 응답").
  *
  * <p>{@code details}는 없으면 빈 목록이며 {@code null}이 되지 않습니다.
  */

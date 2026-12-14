@@ -18,7 +18,7 @@ import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
 
 /**
- * Access Token의 내용(sub·iat·exp만, HS256)과 만료·위조 판정을 확인합니다 (docs/API_SPEC.md §0.2).
+ * Access Token의 내용(sub·iat·exp만, HS256)과 만료·위조 판정을 확인합니다 (docs/API_SPEC.md "인증").
  */
 class JwtProviderTest {
 

@@ -6,10 +6,10 @@ import jakarta.persistence.Entity;
 import java.util.Objects;
 
 /**
- * 스터디 보관함에 올린 문제집입니다 (docs/ERD.md §3.1).
+ * 스터디 보관함에 올린 문제집입니다 (docs/ERD.md).
  *
  * <p>MVP에서 문제집은 올린 스터디 하나에만 속하므로 {@code studyId}로 둡니다. 스터디와 올린 사람은 다른 도메인이라 id(Long)만
- * 저장합니다 (docs/ARCHITECTURE.md §6 "문제집 보관 관계").
+ * 저장합니다 (docs/DOMAIN_RULES.md "문제집", docs/CONVENTIONS.md "계층").
  *
  * <p>{@code inUse}는 이 문제집의 문제가 모임 범위에 쓰였는지 표시합니다. meeting이 {@code ProblemSetWriter}로 켜고 끕니다.
  */

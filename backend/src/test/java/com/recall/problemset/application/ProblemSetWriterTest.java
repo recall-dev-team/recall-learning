@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * 실제 MySQL에서 문제집 사용 표시 계약을 확인합니다 (docs/ARCHITECTURE.md §6).
+ * 실제 MySQL에서 문제집 사용 표시 계약을 확인합니다 (docs/CONVENTIONS.md "도메인 간 계약").
  *
  * <p>부르는 쪽 트랜잭션이 없어도 변경이 저장되는지 보려고 테스트 트랜잭션을 쓰지 않고, DB를 직접 읽어 확인합니다.
  */

@@ -4,7 +4,7 @@ import com.recall.global.error.ErrorCode;
 import org.springframework.http.HttpStatus;
 
 /**
- * problemset 도메인의 오류 코드입니다 (docs/API_SPEC.md §0.4, §4).
+ * problemset 도메인의 오류 코드입니다 (docs/API_SPEC.md "오류 응답", docs/DOMAIN_RULES.md "문제집").
  *
  * <p>문제집 API(업로드·삭제)에서 씁니다. {@code INVALID_PROBLEM_SET}의 문구는 명세의 예시를 따릅니다.
  */

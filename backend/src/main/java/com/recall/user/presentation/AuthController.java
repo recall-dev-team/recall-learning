@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Access Token 재발급과 로그아웃입니다 (docs/API_SPEC.md §2 "POST /api/auth/refresh", "POST /api/auth/logout").
+ * Access Token 재발급과 로그아웃입니다 (docs/API_SPEC.md "POST /api/auth/refresh", "POST /api/auth/logout").
  *
  * <p>Refresh Token은 {@code Path=/api/auth} 쿠키라 이 두 요청에만 붙습니다.
  */

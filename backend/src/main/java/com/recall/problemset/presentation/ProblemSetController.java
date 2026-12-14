@@ -1,14 +1,12 @@
 package com.recall.problemset.presentation;
 
-import com.recall.global.error.BusinessException;
 import com.recall.problemset.application.ProblemSetService;
+import com.recall.problemset.application.ProblemSetUploadErrors;
 import com.recall.problemset.application.dto.ProblemSetDetailResponse;
 import com.recall.problemset.application.dto.ProblemSetGuideResponse;
 import com.recall.problemset.application.dto.ProblemSetResponse;
 import com.recall.problemset.application.dto.ProblemSetSummaryResponse;
 import com.recall.problemset.application.dto.UploadProblemSetRequest;
-import com.recall.problemset.domain.ProblemSetErrorCode;
-import com.recall.problemset.domain.ProblemSetValidator;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.InputStream;
@@ -84,29 +82,24 @@ public class ProblemSetController {
      */
     private UploadProblemSetRequest readUpload(HttpServletRequest request) throws IOException {
         if (request.getContentLengthLong() > MAX_UPLOAD_BYTES) {
-            throw tooLarge();
+            throw ProblemSetUploadErrors.tooLarge();
         }
         byte[] bytes;
         try (InputStream in = request.getInputStream()) {
             bytes = in.readNBytes(MAX_UPLOAD_BYTES + 1);
         }
         if (bytes.length > MAX_UPLOAD_BYTES) {
-            throw tooLarge();
+            throw ProblemSetUploadErrors.tooLarge();
         }
         UploadProblemSetRequest body;
         try {
             body = jsonMapper.readValue(bytes, UploadProblemSetRequest.class);
         } catch (JacksonException e) {
-            throw new BusinessException(ProblemSetErrorCode.INVALID_PROBLEM_SET);
+            throw ProblemSetUploadErrors.malformed();
         }
         if (body == null) {
-            throw new BusinessException(ProblemSetErrorCode.INVALID_PROBLEM_SET);
+            throw ProblemSetUploadErrors.malformed();
         }
         return body;
-    }
-
-    private static BusinessException tooLarge() {
-        return new BusinessException(ProblemSetErrorCode.INVALID_PROBLEM_SET,
-                List.of(new ProblemSetValidator.Violation(null, null, "요청 크기는 1MB 이하여야 합니다.")));
     }
 }

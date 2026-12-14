@@ -1,6 +1,6 @@
 # 로그인부터 모임 완료까지 한 흐름을 순서대로 호출합니다 (#106).
 # 실행: IntelliJ에서 환경 local을 고르고 파일 전체를 실행합니다. 앞 요청의 응답 값(토큰, id)을 뒤 요청이 씁니다.
-# 새 DB에서 실행합니다(./gradlew bootTestRun 등). 한 사람은 한 스터디에만 속해서, 같은 DB로 다시 돌리면 스터디 만들기부터 실패합니다.
+# 새 DB에서 local 프로필로 실행합니다(SPRING_PROFILES_ACTIVE=local ./gradlew bootTestRun 등). 한 사람은 한 스터디에만 속해서, 같은 DB로 다시 돌리면 스터디 만들기부터 실패합니다.
 # user1~user4는 local 프로필이 만드는 개발용 사용자 id입니다. 앱 시작 로그의 "/dev/login용 DEV 사용자"와 다르면 http-client.env.json을 고칩니다.
 
 ### 1-1 로그인: 개발용1(스터디장)
@@ -66,6 +66,9 @@ Content-Type: application/json
         client.assert(client.global.get("t2") && client.global.get("t3") && response.body.accessToken, "토큰 없음");
     });
     client.global.set("t4", response.body.accessToken);
+    // 4-10에서 로그아웃한 토큰을 다시 보냅니다. 로그아웃 응답이 저장된 쿠키를 지우므로 값을 따로 담아 둡니다.
+    const cookie = response.headers.valuesOf("Set-Cookie").find(value => value.startsWith("refresh_token="));
+    client.global.set("refresh4", cookie.split(";")[0]);
 %}
 
 ### 1-7 스터디 만들기 (개발용1)
@@ -601,11 +604,13 @@ Authorization: Bearer {{t4}}
     });
 %}
 
-### 4-10 로그아웃 뒤 토큰 갱신 실패
+### 4-10 로그아웃한 Refresh Token으로는 갱신 실패
 POST {{host}}/api/auth/refresh
+Cookie: {{refresh4}}
 
 > {%
     client.test("4-10 로그아웃 뒤 갱신 실패", function () {
         client.assert(response.status === 401, "status " + response.status);
+        client.assert(response.body.code === "INVALID_REFRESH_TOKEN", "code " + response.body.code);
     });
 %}

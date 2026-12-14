@@ -222,7 +222,7 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
 ]
 ```
 
-- `remainingQuestionIds`: 아직 어느 모임의 범위에도 들지 않은 문제, 문제집 안 순서. 화면은 앞에서부터 고른 개수만큼 `questionIds`로 보낸다
+- `remainingQuestionIds`: 아직 어느 모임의 범위에도 들지 않은 문제, 문제집 안 순서
 
 ### GET /api/studies/{studyId}/meetings/current
 

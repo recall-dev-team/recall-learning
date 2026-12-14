@@ -1,0 +1,22 @@
+import type { ReactNode } from 'react'
+
+interface PageHeaderProps {
+  title: string
+  /** 제목 위 작은 글씨(날짜, 모임 이름 등). */
+  eyebrow?: ReactNode
+  /** 오른쪽 주요 버튼. 화면마다 하나만 둡니다. */
+  action?: ReactNode
+}
+
+/** 화면 제목 줄. 제목 아래 굵은 선으로 본문과 나눕니다. */
+export function PageHeader({ title, eyebrow, action }: PageHeaderProps) {
+  return (
+    <div className="flex items-end justify-between gap-6 border-b-2 border-foreground pb-6">
+      <div>
+        {eyebrow && <p className="mb-2 text-sm font-bold text-primary">{eyebrow}</p>}
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
+      </div>
+      {action}
+    </div>
+  )
+}

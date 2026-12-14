@@ -1,6 +1,7 @@
-import { useAuth } from '../auth/authContext'
+import { useAuth } from '@/auth/authContext'
+import { PageHeader } from '@/components/PageHeader'
 
-/** 첫 화면. 지금은 내 정보(GET /api/users/me)만 보여 주는 예시입니다. 각 도메인 화면이 생기면 이곳에서 연결합니다. */
+/** 첫 화면. 지금은 내 정보(GET /api/users/me)만 보여 주는 예시입니다. 오늘의 학습 화면이 생기면 바꿉니다. */
 export function HomePage() {
   const { me } = useAuth()
 
@@ -9,11 +10,11 @@ export function HomePage() {
   }
   return (
     <section>
-      <h1>{me.nickname}님</h1>
-      <dl className="info">
-        <dt>로그인</dt>
+      <PageHeader eyebrow={me.study?.name} title={`${me.nickname}님, 반가워요.`} />
+      <dl className="mt-8 grid max-w-md grid-cols-[6rem_1fr] gap-y-3 text-base">
+        <dt className="text-muted-foreground">로그인</dt>
         <dd>{me.provider}</dd>
-        <dt>스터디</dt>
+        <dt className="text-muted-foreground">스터디</dt>
         <dd>{me.study ? `${me.study.name} (${me.study.role === 'LEADER' ? '스터디장' : '구성원'})` : '아직 없음'}</dd>
       </dl>
     </section>

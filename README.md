@@ -5,7 +5,7 @@
 ## 기술 스택
 
 Java 21, Spring Boot 4, Spring Data JPA, Spring Security(OAuth 2.0 + JWT), MySQL 8.4, Flyway, JUnit·Mockito·Testcontainers, GitHub Actions.
-프론트엔드는 React, TypeScript, Vite, React Router, axios입니다.
+프론트엔드는 React, TypeScript, Vite, React Router, axios, Tailwind CSS, shadcn/ui입니다.
 
 버전과 의존성은 `backend/build.gradle.kts`가 정본입니다.
 
@@ -48,6 +48,7 @@ npm run lint
 
 - 화면은 5173으로 엽니다. Google 로그인의 돌아오는 주소가 5173 기준이라 8080으로 열면 로그인할 수 없습니다.
 - 개발 서버에서는 로그인 화면에 개발용 로그인 버튼(`/dev/login`)이 보입니다.
+- 화면 부품은 shadcn/ui, 스타일은 Tailwind CSS입니다. 화면 작성 규칙은 `docs/CONVENTIONS.md` "프론트엔드"에 있습니다.
 
 ## 문서
 

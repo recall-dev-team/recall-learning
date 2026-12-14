@@ -16,8 +16,8 @@ import java.util.Objects;
  * <p>{@code inProgressFlag}는 진행 중일 때만 1이고 완료하면 null입니다. DB 고유 제약 (study_id, in_progress_flag)이
  * 한 스터디에 진행 중인 모임이 둘 생기는 것을 막습니다 (docs/ERD.md "고유 제약"). 완료된 모임은 null끼리 겹쳐도 되므로 몇 개든 남습니다.
  *
- * <p>{@code version}은 모임 수정·완료가 동시에 일어날 때 나중 쪽을 충돌로 막는 낙관적 락입니다. 범위만 바꿀 때는 이 Entity의
- * 값이 바뀌지 않으므로 서비스가 버전을 직접 올립니다({@code MeetingService}).
+ * <p>{@code version}은 모임 수정·완료가 동시에 일어날 때 나중 쪽을 충돌로 막는 낙관적 락입니다. 범위 변경, 안건 확정, 토론 결과
+ * 저장은 이 Entity의 값을 바꾸지 않으므로 서비스가 버전을 직접 올립니다({@code MeetingVersionLock}).
  */
 @Entity
 public class Meeting extends BaseEntity {

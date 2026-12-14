@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 스터디 만들기, 초대 코드로 가입, 스터디 정보 조회 (docs/API_SPEC.md §3).
+ * 스터디 만들기, 초대 코드로 가입, 스터디 정보 조회 (docs/API_SPEC.md "스터디").
  *
  * <p>1인 1스터디는 DB 고유 제약 (user_id, active_flag)이 최종으로 지킵니다. 동시 요청 때문에 그 제약이 깨지면
  * 400 {@code ALREADY_IN_STUDY}로 바꿉니다. 고유 제약 위반이 난 트랜잭션과 영속성 컨텍스트는 더 쓸 수 없어서,

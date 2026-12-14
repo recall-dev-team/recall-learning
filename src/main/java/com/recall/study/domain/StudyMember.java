@@ -14,7 +14,7 @@ import java.util.Objects;
  * 스터디 참여 관계.
  *
  * <p>{@code activeFlag}는 {@code ACTIVE}일 때만 1이고 탈퇴하면 null입니다. DB 고유 제약 (user_id, active_flag)이
- * 한 사용자가 동시에 두 스터디에 활동 중으로 들어가는 것을 막습니다 (1인 1스터디, docs/ERD.md §5).
+ * 한 사용자가 동시에 두 스터디에 활동 중으로 들어가는 것을 막습니다 (1인 1스터디, docs/ERD.md "고유 제약").
  * 탈퇴 기록은 null끼리 겹쳐도 되므로 몇 개든 남습니다.
  */
 @Entity

@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 스터디 API의 상태 코드와 JSON 모양을 확인합니다 (docs/API_SPEC.md §3). 테스트마다 롤백됩니다. */
+/** 스터디 API의 상태 코드와 JSON 모양을 확인합니다 (docs/API_SPEC.md "스터디"). 테스트마다 롤백됩니다. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc

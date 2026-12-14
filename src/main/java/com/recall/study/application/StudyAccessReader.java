@@ -12,7 +12,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
- * 다른 도메인에 제공하는 study 계약: 구성원·스터디장 확인, 소속 스터디, 활동 중인 구성원 목록 (docs/ARCHITECTURE.md §6).
+ * 다른 도메인에 제공하는 study 계약: 구성원·스터디장 확인, 소속 스터디, 활동 중인 구성원 목록.
  *
  * <p>공통 규칙: 새 트랜잭션을 열지 않고 부르는 쪽 트랜잭션에 참여합니다. 결과가 없으면 예외 대신
  * {@link Optional#empty()} 또는 빈 목록을 돌려주며, 예외를 던지는 것은 {@code require~} 메서드뿐입니다.

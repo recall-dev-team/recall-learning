@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 스터디 만들기, 초대 코드로 가입, 스터디 정보 조회입니다 (docs/API_SPEC.md §3). 모두 로그인이 필요합니다. */
+/** 스터디 만들기, 초대 코드로 가입, 스터디 정보 조회입니다 (docs/API_SPEC.md "스터디"). 모두 로그인이 필요합니다. */
 @RestController
 @RequestMapping("/api/studies")
 public class StudyController {

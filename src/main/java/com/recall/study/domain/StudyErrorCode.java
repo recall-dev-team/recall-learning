@@ -4,7 +4,7 @@ import com.recall.global.error.ErrorCode;
 import org.springframework.http.HttpStatus;
 
 /**
- * study 도메인의 오류 코드입니다 (docs/API_SPEC.md §0.4).
+ * study 도메인의 오류 코드입니다 (docs/API_SPEC.md "오류 응답").
  *
  * <p>권한 오류({@code NOT_STUDY_MEMBER}, {@code NOT_STUDY_LEADER})는
  * {@link com.recall.study.application.StudyAccessReader}가, 나머지는 스터디 API가 던집니다.

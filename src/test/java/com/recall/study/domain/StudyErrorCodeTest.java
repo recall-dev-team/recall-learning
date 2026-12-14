@@ -6,7 +6,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 /**
- * 스터디 오류 코드가 API 명세의 상태와 코드 문자열과 같은지 확인합니다 (docs/API_SPEC.md §0.4).
+ * 스터디 오류 코드의 HTTP 상태와 응답 코드 문자열을 확인합니다. {@code NOT_STUDY_LEADER}의 메시지는
+ * docs/API_SPEC.md "오류 응답"의 예시와 같습니다.
  */
 class StudyErrorCodeTest {
 

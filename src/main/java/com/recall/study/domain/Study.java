@@ -6,9 +6,9 @@ import jakarta.persistence.Entity;
 import java.util.Objects;
 
 /**
- * 스터디. 스터디장은 {@link StudyMember#getRole()}로만 둡니다 (docs/ERD.md §3.1).
+ * 스터디. 스터디장은 {@link StudyMember#getRole()}로만 둡니다.
  *
- * <p>{@code inviteCode}는 DB 고유 제약으로 겹치지 않게 지킵니다. 코드를 만드는 규칙은 스터디 만들기 API에서 정합니다.
+ * <p>{@code inviteCode}는 DB 고유 제약으로 겹치지 않게 지킵니다. 코드는 {@link InviteCodeGenerator}가 만듭니다.
  */
 @Entity
 public class Study extends BaseEntity {

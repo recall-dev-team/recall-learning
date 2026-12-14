@@ -6,6 +6,7 @@ import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { LoginSuccessPage } from './pages/LoginSuccessPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ProblemSetsPage } from './pages/ProblemSetsPage'
 
 /**
  * 화면 주소 목록. 로그인이 필요한 화면은 RequireAuth 아래에 둡니다.
@@ -21,6 +22,7 @@ export default function App() {
           <Route element={<RequireAuth />}>
             <Route element={<Layout />}>
               <Route index element={<HomePage />} />
+              <Route path="problem-sets" element={<ProblemSetsPage />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFoundPage />} />

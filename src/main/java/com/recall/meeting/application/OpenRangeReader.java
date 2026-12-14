@@ -11,7 +11,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
- * learning에 제공하는 meeting 계약: 학습할 수 있는(열린) 범위 (docs/ARCHITECTURE.md §6).
+ * learning에 제공하는 meeting 계약: 학습할 수 있는(열린) 범위.
  *
  * <p>공통 규칙: 권한은 부르는 쪽이 먼저 확인하고, 이 계약은 다시 확인하지 않습니다. 새 트랜잭션을 열지 않으며,
  * 결과가 없으면 예외 대신 {@link Optional#empty()} 또는 빈 목록을 돌려줍니다.

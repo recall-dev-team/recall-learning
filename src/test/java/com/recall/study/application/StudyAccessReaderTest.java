@@ -92,7 +92,7 @@ class StudyAccessReaderTest {
 
     @Test
     void requireLeaderRejectsNonMemberWithNotStudyLeader() {
-        // 구성원이 아닌 사람도 NOT_STUDY_LEADER (docs/ARCHITECTURE.md §6 문구대로)
+        // 구성원이 아닌 사람도 NOT_STUDY_LEADER (StudyAccessReader#requireLeader의 Javadoc대로)
         assertForbidden(() -> reader.requireLeader(outsider, study.getId()), StudyErrorCode.NOT_STUDY_LEADER);
         assertForbidden(() -> reader.requireLeader(leftMember, study.getId()), StudyErrorCode.NOT_STUDY_LEADER);
     }

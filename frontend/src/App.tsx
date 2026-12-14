@@ -7,6 +7,8 @@ import { FirstAnswersPage } from './pages/FirstAnswersPage'
 import { LoginPage } from './pages/LoginPage'
 import { LoginSuccessPage } from './pages/LoginSuccessPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ProblemSetDetailPage } from './pages/ProblemSetDetailPage'
+import { ProblemSetUploadPage } from './pages/ProblemSetUploadPage'
 import { ProblemSetsPage } from './pages/ProblemSetsPage'
 import { SolvePage } from './pages/SolvePage'
 import { TodayPage } from './pages/TodayPage'
@@ -29,6 +31,8 @@ export default function App() {
               <Route path="questions/:questionId/first-answers" element={<FirstAnswersPage />} />
               <Route path="attempts/:attemptId" element={<AttemptPage />} />
               <Route path="problem-sets" element={<ProblemSetsPage />} />
+              <Route path="problem-sets/new" element={<ProblemSetUploadPage />} />
+              <Route path="problem-sets/:setId" element={<ProblemSetDetailPage />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFoundPage />} />

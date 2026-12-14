@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { fetchProblemSets, type ProblemSetSummary } from '@/api/problemSets'
 import { useAuth } from '@/auth/authContext'
 import { PageHeader } from '@/components/PageHeader'
 import { StatusText } from '@/components/StatusText'
 import { Empty, ErrorState, Loading } from '@/components/StatusView'
+import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 type LoadState =
@@ -47,7 +49,11 @@ export function ProblemSetsPage() {
 
   return (
     <section>
-      <PageHeader eyebrow={me?.study?.name} title="문제집" />
+      <PageHeader
+        eyebrow={me?.study?.name}
+        title="문제집"
+        action={studyId !== undefined && <UploadButton />}
+      />
       {studyId === undefined ? (
         <Empty title="아직 스터디가 없어요" description="스터디를 만들거나 초대 코드로 가입하면 문제집을 볼 수 있어요." />
       ) : (
@@ -65,7 +71,7 @@ function ProblemSetList({ state, onRetry }: { state: LoadState; onRetry: () => v
     return <ErrorState error={state.error} onRetry={onRetry} />
   }
   if (state.problemSets.length === 0) {
-    return <Empty title="아직 올린 문제집이 없어요" description="문제집을 올리면 여기에 모여요." />
+    return <Empty title="아직 올린 문제집이 없어요" description="문제집을 올리면 여기에 모여요." action={<UploadButton />} />
   }
   return (
     <Table className="mt-2 text-base">
@@ -81,7 +87,11 @@ function ProblemSetList({ state, onRetry }: { state: LoadState; onRetry: () => v
       <TableBody>
         {state.problemSets.map((problemSet) => (
           <TableRow key={problemSet.id} className="h-14">
-            <TableCell className="font-semibold whitespace-normal">{problemSet.title}</TableCell>
+            <TableCell className="font-semibold whitespace-normal">
+              <Link to={`/problem-sets/${problemSet.id}`} className="hover:text-primary hover:underline">
+                {problemSet.title}
+              </Link>
+            </TableCell>
             <TableCell className="hidden text-muted-foreground sm:table-cell">{problemSet.uploaderNickname}</TableCell>
             <TableCell className="text-right tabular-nums">{problemSet.questionCount}</TableCell>
             <TableCell className="text-right">
@@ -94,5 +104,13 @@ function ProblemSetList({ state, onRetry }: { state: LoadState; onRetry: () => v
         ))}
       </TableBody>
     </Table>
+  )
+}
+
+function UploadButton() {
+  return (
+    <Button asChild>
+      <Link to="/problem-sets/new">문제집 올리기</Link>
+    </Button>
   )
 }

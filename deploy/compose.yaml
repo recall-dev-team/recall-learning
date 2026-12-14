@@ -4,7 +4,11 @@
 #   standalone은 80번 포트를 직접 써서 nginx가 떠 있으면 갱신이 실패합니다. 서버는 발표 뒤 삭제해 90일 안에 갱신하지 않습니다.
 #   갱신이 필요하면 이 폴더에서: sudo certbot renew --pre-hook "docker compose stop nginx" --post-hook "docker compose start nginx"
 # 실행: 이 폴더에서 docker compose up -d --build (frontend-dist 폴더가 없으면 먼저 mkdir frontend-dist)
-# 화면: 서버가 아니라 PC에서 빌드해 올립니다(Node 24). 저장소 루트에서 실행하며, nginx를 다시 띄우지 않아도 바로 반영됩니다.
+# 자동 배포: main의 Backend CI가 통과하면 Deploy 워크플로가 서버에서 deploy/deploy.sh를 실행합니다.
+#   끄기: 저장소 Settings > Secrets and variables > Actions > Variables의 DEPLOY_ENABLED를 false로 바꿉니다.
+#   끈 뒤에는 위 실행 명령과 아래 화면 올리기로 수동 배포합니다. 이전 버전으로 돌리려면 서버에서 git checkout <커밋> 후 같은 순서로 합니다.
+#   수동으로 되돌린 서버에서 자동 배포를 다시 켜기 전에는 git switch main을 합니다.
+# 화면(수동 배포): PC에서 빌드해 올립니다(Node 24). 저장소 루트에서 실행하며, nginx를 다시 띄우지 않아도 바로 반영됩니다.
 #   cd frontend
 #   npm ci
 #   npm run build

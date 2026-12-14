@@ -1,14 +1,12 @@
 # 바뀐 파일 경로를 보고 PR에 영역 라벨을 자동으로 붙입니다. (actions/labeler)
-# 경로는 Spring Boot 단일 모듈과 확정된 패키지 구조(docs/ARCHITECTURE.md §2) 기준입니다.
+# 백엔드는 backend/, 프론트엔드는 frontend/ 폴더 기준입니다.
 
 backend:
   - changed-files:
       - any-glob-to-any-file:
-          - "src/main/java/**"
-          - "src/main/resources/**"
-          - "build.gradle*"
-          - "settings.gradle*"
-          - "gradle/**"
+          - "backend/src/main/**"
+          - "backend/*.gradle*"
+          - "backend/gradle/**"
 
 frontend:
   - changed-files:

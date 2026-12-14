@@ -22,6 +22,10 @@ jobs:
     timeout-minutes: 20
     env:
       TZ: Asia/Seoul
+    # 백엔드는 backend/ 폴더에 있습니다.
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,6 +37,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: gradle
+          cache-dependency-path: |
+            backend/*.gradle*
+            backend/gradle/wrapper/gradle-wrapper.properties
 
       # 커밋된 gradle-wrapper.jar가 Gradle 공식 배포본과 같은지 확인한 뒤 실행합니다.
       - name: Validate Gradle Wrapper
@@ -51,5 +58,5 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-reports
-          path: build/reports/tests/
+          path: backend/build/reports/tests/
           retention-days: 7

@@ -11,6 +11,8 @@ import com.recall.meeting.application.dto.MeetingResponse.RangeProblemSet;
 import com.recall.meeting.application.dto.QuestionIdDetail;
 import com.recall.meeting.application.dto.RangeOptionResponse;
 import com.recall.meeting.application.dto.UpdateMeetingRequest;
+import com.recall.meeting.domain.AgendaItem;
+import com.recall.meeting.domain.AgendaItemRepository;
 import com.recall.meeting.domain.Meeting;
 import com.recall.meeting.domain.MeetingErrorCode;
 import com.recall.meeting.domain.MeetingQuestion;
@@ -22,7 +24,6 @@ import com.recall.problemset.application.dto.QuestionInfo;
 import com.recall.study.application.StudyAccessReader;
 import com.recall.user.application.UserProfileReader;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
 import jakarta.persistence.OptimisticLockException;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -66,28 +67,33 @@ public class MeetingService {
 
     private final MeetingRepository meetingRepository;
     private final MeetingQuestionRepository meetingQuestionRepository;
+    private final AgendaItemRepository agendaItemRepository;
     private final StudyAccessReader studyAccessReader;
     private final QuestionReader questionReader;
     private final ProblemSetWriter problemSetWriter;
     private final LearningStatReader learningStatReader;
     private final UserProfileReader userProfileReader;
     private final EntityManager entityManager;
+    private final MeetingVersionLock meetingVersionLock;
     private final Clock clock;
     private final TransactionTemplate tx;
     private final TransactionTemplate updateTx;
 
     public MeetingService(MeetingRepository meetingRepository, MeetingQuestionRepository meetingQuestionRepository,
+            AgendaItemRepository agendaItemRepository,
             StudyAccessReader studyAccessReader, QuestionReader questionReader, ProblemSetWriter problemSetWriter,
             LearningStatReader learningStatReader, UserProfileReader userProfileReader, EntityManager entityManager,
-            Clock clock, PlatformTransactionManager transactionManager) {
+            MeetingVersionLock meetingVersionLock, Clock clock, PlatformTransactionManager transactionManager) {
         this.meetingRepository = meetingRepository;
         this.meetingQuestionRepository = meetingQuestionRepository;
+        this.agendaItemRepository = agendaItemRepository;
         this.studyAccessReader = studyAccessReader;
         this.questionReader = questionReader;
         this.problemSetWriter = problemSetWriter;
         this.learningStatReader = learningStatReader;
         this.userProfileReader = userProfileReader;
         this.entityManager = entityManager;
+        this.meetingVersionLock = meetingVersionLock;
         this.clock = clock;
         this.tx = new TransactionTemplate(transactionManager);
         this.updateTx = new TransactionTemplate(transactionManager);
@@ -176,7 +182,8 @@ public class MeetingService {
      *
      * @throws BusinessException 없는 모임이면 404 {@code NOT_FOUND}, 스터디장이 아니면 403 {@code NOT_STUDY_LEADER},
      *         완료된 모임이면 400 {@code MEETING_COMPLETED}, 풀이 기록이 있는데 범위를 바꾸면 400
-     *         {@code LEARNING_STARTED}, 그 밖에는 {@link #create}와 같습니다
+     *         {@code LEARNING_STARTED}, 범위에서 빠지는 안건의 O 기준을 바꿨으면 400 {@code CRITERION_CHANGED_IN_AGENDA}, 그 밖에는
+     *         {@link #create}와 같습니다
      */
     public MeetingResponse update(Long userId, Long meetingId, UpdateMeetingRequest request) {
         List<Long> requestedIds = request.questionIds() == null ? List.of() : request.questionIds();
@@ -199,7 +206,7 @@ public class MeetingService {
             boolean rangeChanged = request.questionIds() != null && !request.questionIds().equals(currentIds);
 
             if (rangeChanged) {
-                forceVersionIncrement(meeting);
+                meetingVersionLock.forceIncrement(meeting);
             }
             if (dateChanged) {
                 meeting.changeMeetingDate(request.meetingDate());
@@ -241,13 +248,14 @@ public class MeetingService {
                 new MeetingProgressResponse.Me(myCompleted, total - myCompleted), members);
     }
 
-    /** 부르기 전에 {@link #forceVersionIncrement}로 모임 버전을 올려 둡니다. */
+    /** 부르기 전에 {@link MeetingVersionLock#forceIncrement}로 모임 버전을 올려 둡니다. */
     private List<QuestionInfo> changeRange(Meeting meeting, List<Long> currentIds, List<Long> newIds) {
         // 지운 뒤에 확인해야 그 사이 커밋된 풀이까지 본다. 예외가 나면 삭제도 함께 롤백된다
         meetingQuestionRepository.deleteByMeetingId(meeting.getId());
         if (learningStatReader.hasAnyAttempt(currentIds)) {
             throw new BusinessException(MeetingErrorCode.LEARNING_STARTED);
         }
+        removeAgendaLeavingRange(meeting, currentIds, newIds);
         List<QuestionInfo> newQuestions = requireQuestionsOfStudy(meeting.getStudyId(), newIds);
         Set<Long> current = new HashSet<>(currentIds);
         requireNotInAnyRange(newIds.stream().filter(id -> !current.contains(id)).toList());
@@ -264,15 +272,22 @@ public class MeetingService {
     }
 
     /**
-     * 모임 버전을 바로 올립니다(UPDATE ... WHERE version = 읽은 값). 다른 요청이 먼저 올렸으면 그 요청이 끝날 때까지 기다린 뒤
-     * 바뀐 행이 없어 충돌이 됩니다. 이 호출은 Repository를 거치지 않아 Spring의 예외 변환이 없으므로 여기서 코드로 바꿉니다.
+     * 범위에서 빠지는 문제의 안건을 지웁니다. 안건은 학습 시작 전에도 정할 수 있어 범위 변경과 겹칠 수 있습니다. O 기준을 바꾼
+     * 안건이 빠지면 막습니다. 기준은 바뀌었는데 바뀐 근거(결론, 바뀌기 전 기준)가 기록에서 사라지기 때문입니다.
      */
-    private void forceVersionIncrement(Meeting meeting) {
-        try {
-            entityManager.lock(meeting, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
-        } catch (OptimisticLockException e) {
-            throw new BusinessException(GlobalErrorCode.CONCURRENT_MODIFICATION);
+    private void removeAgendaLeavingRange(Meeting meeting, List<Long> currentIds, List<Long> newIds) {
+        Set<Long> kept = new HashSet<>(newIds);
+        List<Long> leaving = currentIds.stream().filter(id -> !kept.contains(id)).toList();
+        if (leaving.isEmpty()) {
+            return;
         }
+        List<AgendaItem> items = agendaItemRepository.findByMeetingIdAndQuestionIdIn(meeting.getId(), leaving);
+        List<QuestionIdDetail> criterionChanged = items.stream().filter(AgendaItem::isCriterionChanged)
+                .map(item -> new QuestionIdDetail(item.getQuestionId())).toList();
+        if (!criterionChanged.isEmpty()) {
+            throw new BusinessException(MeetingErrorCode.CRITERION_CHANGED_IN_AGENDA, criterionChanged);
+        }
+        agendaItemRepository.deleteAll(items);
     }
 
     /**

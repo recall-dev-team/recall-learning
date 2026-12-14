@@ -109,6 +109,29 @@ public final class MeetingTestData {
         }
     }
 
+    /** 채점까지 마친 첫 풀이를 넣습니다. {@code result}는 {@code O} 또는 {@code X}, {@code confidence}는 {@code CONFIDENT} 또는 {@code UNSURE}. */
+    public void insertGradedFirstAttempt(long userId, long questionId, String result, String confidence) {
+        jdbc.update("INSERT INTO attempt (user_id, question_id, answer, confidence, criterion_snapshot, status, "
+                + "result, graded_at, first_flag, open_flag, created_at, updated_at) VALUES (?, ?, '답', ?, '기준', "
+                + "'GRADED', ?, NOW(6), 1, NULL, NOW(6), NOW(6))", userId, questionId, confidence, result);
+    }
+
+    /** 복습 상태를 넣습니다(단계 1). */
+    public void insertReviewState(long userId, long questionId, LocalDate nextReviewDate) {
+        jdbc.update("INSERT INTO review_state (user_id, question_id, step, next_review_date, last_confident_wrong, "
+                + "version, created_at, updated_at) VALUES (?, ?, 1, ?, FALSE, 0, NOW(6), NOW(6))",
+                userId, questionId, nextReviewDate);
+    }
+
+    public LocalDate nextReviewDate(long userId, long questionId) {
+        return jdbc.queryForObject("SELECT next_review_date FROM review_state WHERE user_id = ? AND question_id = ?",
+                LocalDate.class, userId, questionId);
+    }
+
+    public String criterionOf(long questionId) {
+        return jdbc.queryForObject("SELECT criterion FROM question WHERE id = ?", String.class, questionId);
+    }
+
     public Meeting saveCompletedMeeting(long studyId, String title, LocalDateTime completedAt) {
         Meeting meeting = Meeting.create(studyId, title, completedAt.toLocalDate());
         meeting.complete(completedAt);
@@ -126,6 +149,10 @@ public final class MeetingTestData {
         for (Long studyId : studyIds) {
             jdbc.update("DELETE a FROM attempt a JOIN question q ON a.question_id = q.id "
                     + "JOIN problem_set ps ON q.problem_set_id = ps.id WHERE ps.study_id = ?", studyId);
+            jdbc.update("DELETE rs FROM review_state rs JOIN question q ON rs.question_id = q.id "
+                    + "JOIN problem_set ps ON q.problem_set_id = ps.id WHERE ps.study_id = ?", studyId);
+            jdbc.update("DELETE ai FROM agenda_item ai JOIN meeting m ON ai.meeting_id = m.id "
+                    + "WHERE m.study_id = ?", studyId);
             jdbc.update("DELETE mq FROM meeting_question mq JOIN meeting m ON mq.meeting_id = m.id "
                     + "WHERE m.study_id = ?", studyId);
             jdbc.update("DELETE FROM meeting WHERE study_id = ?", studyId);

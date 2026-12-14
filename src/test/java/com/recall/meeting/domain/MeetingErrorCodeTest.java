@@ -15,6 +15,8 @@ class MeetingErrorCodeTest {
             assertThat(code.code()).isEqualTo(code.name());
         }
         assertThat(MeetingErrorCode.values()).extracting(MeetingErrorCode::code).containsExactlyInAnyOrder(
-                "ACTIVE_MEETING_EXISTS", "QUESTION_ALREADY_IN_RANGE", "LEARNING_STARTED", "MEETING_COMPLETED");
+                "ACTIVE_MEETING_EXISTS", "QUESTION_ALREADY_IN_RANGE", "LEARNING_STARTED", "MEETING_COMPLETED",
+                "QUESTION_NOT_IN_RANGE", "QUESTION_NOT_IN_AGENDA", "CRITERION_CHANGED_IN_AGENDA",
+                "MEETING_DATE_NOT_REACHED", "AGENDA_EMPTY", "AGENDA_RESULT_MISSING");
     }
 }

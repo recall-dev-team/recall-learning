@@ -17,6 +17,7 @@ test:
   - changed-files:
       - any-glob-to-any-file:
           - "**/src/test/**"
+          - "backend/http/**"
 
 docs:
   - changed-files:
@@ -30,6 +31,7 @@ infra:
           - ".github/**"
           - ".claude/**"
           - "scripts/**"
+          - "deploy/**"
           - "**/Dockerfile"
           - "docker-compose*.yml"
           - "docker-compose*.yaml"

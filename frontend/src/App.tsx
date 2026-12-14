@@ -1,0 +1,31 @@
+import { BrowserRouter, Route, Routes } from 'react-router'
+import { AuthProvider } from './auth/AuthProvider'
+import { RequireAuth } from './auth/RequireAuth'
+import { Layout } from './components/Layout'
+import { HomePage } from './pages/HomePage'
+import { LoginPage } from './pages/LoginPage'
+import { LoginSuccessPage } from './pages/LoginSuccessPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+
+/**
+ * 화면 주소 목록. 로그인이 필요한 화면은 RequireAuth 아래에 둡니다.
+ * `/login`, `/login/success`는 백엔드가 소셜 로그인 뒤 돌려보내는 주소라 바꾸지 않습니다 (docs/API_SPEC.md "인증").
+ */
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/login/success" element={<LoginSuccessPage />} />
+          <Route element={<RequireAuth />}>
+            <Route element={<Layout />}>
+              <Route index element={<HomePage />} />
+            </Route>
+          </Route>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  )
+}

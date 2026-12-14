@@ -15,7 +15,8 @@ import java.util.Objects;
 /**
  * 모임의 안건 하나입니다. 확정할 때의 첫 풀이 통계(스냅샷)와 토론 결과를 남깁니다.
  *
- * <p>스냅샷은 다시 확정해도 그 문제가 안건에 남아 있으면 바꾸지 않습니다. 회의에서 본 숫자를 기록으로 남기려는 것입니다.
+ * <p>다시 확정하면 결과가 없는 안건만 스냅샷을 새로 만들고, 결과가 있는 안건은 바꾸지 않습니다. 학습 전에 확정한 안건도 회의 전에
+ * 숫자를 채울 수 있게 하면서, 토론한 안건은 회의에서 본 숫자를 기록으로 남기려는 것입니다.
  *
  * <p>{@code criterionBefore}·{@code criterionAfter}는 토론 결과로 O 기준을 바꿨을 때만 채웁니다. {@code criterionBefore}는
  * 이 안건에서 처음 바꾸기 전의 기준이라, 결과를 다시 저장해도 그대로입니다. 이 둘이 O 기준 변경 이력입니다.
@@ -59,17 +60,35 @@ public class AgendaItem extends BaseEntity {
                        List<CandidateReason> reasons) {
         this.meeting = Objects.requireNonNull(meeting);
         this.questionId = Objects.requireNonNull(questionId);
-        this.snapshotFirstAttempts = firstAttempts;
-        // 열이 DECIMAL(5,4)라 넷째 자리로 맞춘다
-        this.snapshotCorrectRate = BigDecimal.valueOf(correctRate).setScale(4, RoundingMode.HALF_UP);
-        this.snapshotConfidentWrong = confidentWrong;
-        this.snapshotReasons = List.copyOf(reasons);
+        applySnapshot(firstAttempts, correctRate, confidentWrong, reasons);
     }
 
     /** 확정하는 순간의 통계로 안건을 만듭니다. */
     public static AgendaItem create(Meeting meeting, Long questionId, int firstAttempts, double correctRate,
                                     int confidentWrong, List<CandidateReason> reasons) {
         return new AgendaItem(meeting, questionId, firstAttempts, correctRate, confidentWrong, reasons);
+    }
+
+    /**
+     * 다시 확정하는 순간의 통계로 스냅샷을 바꿉니다.
+     *
+     * @throws IllegalStateException 토론 결과가 있으면. 회의에서 본 숫자는 바꾸지 않습니다
+     */
+    public void refreshSnapshot(int firstAttempts, double correctRate, int confidentWrong,
+                                List<CandidateReason> reasons) {
+        if (hasResult()) {
+            throw new IllegalStateException("토론 결과가 있는 안건의 스냅샷은 바꾸지 않습니다.");
+        }
+        applySnapshot(firstAttempts, correctRate, confidentWrong, reasons);
+    }
+
+    private void applySnapshot(int firstAttempts, double correctRate, int confidentWrong,
+                               List<CandidateReason> reasons) {
+        this.snapshotFirstAttempts = firstAttempts;
+        // 열이 DECIMAL(5,4)라 넷째 자리로 맞춘다
+        this.snapshotCorrectRate = BigDecimal.valueOf(correctRate).setScale(4, RoundingMode.HALF_UP);
+        this.snapshotConfidentWrong = confidentWrong;
+        this.snapshotReasons = List.copyOf(reasons);
     }
 
     /**

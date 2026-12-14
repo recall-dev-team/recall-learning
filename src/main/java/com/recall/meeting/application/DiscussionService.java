@@ -17,6 +17,7 @@ import com.recall.meeting.application.dto.QuestionIdDetail;
 import com.recall.meeting.application.dto.QuestionStatResponse;
 import com.recall.meeting.domain.AgendaItem;
 import com.recall.meeting.domain.AgendaItemRepository;
+import com.recall.meeting.domain.CandidateReason;
 import com.recall.meeting.domain.DiscussionRule;
 import com.recall.meeting.domain.Meeting;
 import com.recall.meeting.domain.MeetingErrorCode;
@@ -126,8 +127,9 @@ public class DiscussionService {
     /**
      * 안건을 이 목록으로 바꿉니다. 후보가 아니어도 현재 범위의 문제면 되고, 학습 시작 전에도 됩니다.
      *
-     * <p>이미 안건에 있던 문제는 스냅샷과 결과를 그대로 두고, 새로 든 문제만 지금 통계로 스냅샷을 만들고, 빠진 문제는 지웁니다.
-     * 회의에서 본 숫자와 결과를 기록으로 남기려는 것입니다. 빠지는 문제에 O 기준을 바꾼 결과가 있으면 막습니다. 기준은 바뀌었는데
+     * <p>새로 든 문제와 결과가 없는 남는 문제는 지금 통계로 스냅샷을 만들고, 결과가 있는 남는 문제는 스냅샷과 결과를 그대로 두고,
+     * 빠진 문제는 지웁니다. 학습 전에 확정한 안건도 다시 확정하면 숫자가 채워지고, 토론한 안건은 회의에서 본 숫자와 결과가 기록으로
+     * 남습니다. 빠지는 문제에 O 기준을 바꾼 결과가 있으면 막습니다. 기준은 바뀌었는데
      * 바뀐 근거(결론, 바뀌기 전 기준)가 기록에서 사라지기 때문입니다.
      *
      * @throws BusinessException 없는 모임이면 404 {@code NOT_FOUND}, 스터디장이 아니면 403 {@code NOT_STUDY_LEADER}, 완료된
@@ -157,12 +159,20 @@ public class DiscussionService {
         }
         agendaItemRepository.deleteAll(removed);
 
-        Set<Long> kept = current.stream().map(AgendaItem::getQuestionId).collect(Collectors.toSet());
-        List<Long> added = questionIds.stream().filter(id -> !kept.contains(id)).toList();
-        for (FirstAttemptStatInfo info : learningStatReader.firstAttemptStats(meeting.getStudyId(), added)) {
+        Map<Long, AgendaItem> kept = current.stream().filter(item -> requested.contains(item.getQuestionId()))
+                .collect(Collectors.toMap(AgendaItem::getQuestionId, Function.identity()));
+        List<Long> toSnapshot = questionIds.stream()
+                .filter(id -> !kept.containsKey(id) || !kept.get(id).hasResult()).toList();
+        for (FirstAttemptStatInfo info : learningStatReader.firstAttemptStats(meeting.getStudyId(), toSnapshot)) {
             double rate = DiscussionRule.correctRate(info.firstAttempts(), info.oCount());
-            agendaItemRepository.save(AgendaItem.create(meeting, info.questionId(), info.firstAttempts(), rate,
-                    info.confidentWrong(), DiscussionRule.reasons(info.firstAttempts(), rate, info.confidentWrong())));
+            List<CandidateReason> reasons = DiscussionRule.reasons(info.firstAttempts(), rate, info.confidentWrong());
+            AgendaItem item = kept.get(info.questionId());
+            if (item == null) {
+                agendaItemRepository.save(AgendaItem.create(meeting, info.questionId(), info.firstAttempts(), rate,
+                        info.confidentWrong(), reasons));
+            } else {
+                item.refreshSnapshot(info.firstAttempts(), rate, info.confidentWrong(), reasons);
+            }
         }
         return agendaResponses(meeting, rangeIds);
     }

@@ -251,6 +251,24 @@ class DiscussionControllerTest {
     }
 
     @Test
+    void reconfirmRefreshesSnapshotOfRemainingAgendaWithoutResult() throws Exception {
+        // 학습 전에 확정하면 통계가 0이다
+        confirmAgenda(leaderId, q.get(0))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].snapshot.firstAttempts").value(0));
+        data.insertGradedFirstAttempt(leaderId, q.get(0), "X", "CONFIDENT");
+        data.insertGradedFirstAttempt(m1, q.get(0), "O", "UNSURE");
+
+        confirmAgenda(leaderId, q.get(0))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].snapshot.firstAttempts").value(2))
+                .andExpect(jsonPath("$[0].snapshot.correctRate").value(0.5))
+                .andExpect(jsonPath("$[0].snapshot.confidentWrong").value(1))
+                .andExpect(jsonPath("$[0].snapshot.reasons", contains("CONFIDENT_WRONG", "SPLIT")))
+                .andExpect(jsonPath("$[0].result").value(nullValue()));
+    }
+
+    @Test
     void agendaWithChangedCriterionCannotBeRemovedUntilReverted() throws Exception {
         confirmAgenda(leaderId, q.get(0), q.get(1)).andExpect(status().isOk());
         saveResult(leaderId, q.get(0), "결론", "새 기준").andExpect(status().isOk());

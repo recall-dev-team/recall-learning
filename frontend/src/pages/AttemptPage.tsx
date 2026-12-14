@@ -1,7 +1,15 @@
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { toApiError } from '@/api/errors'
-import { fetchAttempt, fetchQuestion, gradeAttempt, type Attempt, type Grade, type GradeResult } from '@/api/learning'
+import {
+  fetchAttempt,
+  fetchQuestion,
+  fetchTodayLearning,
+  gradeAttempt,
+  type Attempt,
+  type Grade,
+  type GradeResult,
+} from '@/api/learning'
 import { PageHeader } from '@/components/PageHeader'
 import { StatusText } from '@/components/StatusText'
 import { ErrorState, Loading } from '@/components/StatusView'
@@ -109,16 +117,45 @@ function Grading({ attempt, question, onStale }: GradingProps) {
             </StatusText>
             {grade && <p className="font-bold text-review">다음 복습: {formatDay(grade.nextReviewDate)}</p>}
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild size="lg">
-              <Link to="/">오늘의 학습으로</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link to={`/questions/${attempt.questionId}/first-answers`}>첫 답변 비교</Link>
-            </Button>
-          </div>
+          <NextActions questionId={attempt.questionId} />
         </div>
       )}
+    </div>
+  )
+}
+
+/** 방금 채점한 문제를 뺀 오늘의 학습 첫 항목. 순서는 오늘 화면과 같고, 남은 항목이 없으면 null입니다. */
+async function loadNextPath(gradedQuestionId: number) {
+  const { unfinishedAttempts, newLearning, carryOver, review } = await fetchTodayLearning()
+  const unfinished = unfinishedAttempts.find((item) => item.questionId !== gradedQuestionId)
+  if (unfinished) {
+    return `/attempts/${unfinished.attemptId}`
+  }
+  const next = [...(newLearning?.items ?? []), ...carryOver.items, ...review.items].find(
+    (item) => item.questionId !== gradedQuestionId,
+  )
+  return next ? `/questions/${next.questionId}` : null
+}
+
+/** 채점한 뒤 갈 곳. 다음 문제를 못 불러와도 나머지 버튼으로 이어 갈 수 있어 오류는 따로 보여 주지 않습니다. */
+function NextActions({ questionId }: { questionId: number }) {
+  const load = useCallback(() => loadNextPath(questionId), [questionId])
+  const { state } = useLoad(load)
+  const nextPath = state.kind === 'loaded' ? state.data : null
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {nextPath && (
+        <Button asChild size="lg">
+          <Link to={nextPath}>다음 문제</Link>
+        </Button>
+      )}
+      <Button asChild size="lg" variant={nextPath ? 'outline' : 'default'}>
+        <Link to="/">오늘의 학습으로</Link>
+      </Button>
+      <Button asChild size="lg" variant="outline">
+        <Link to={`/questions/${questionId}/first-answers`}>첫 답변 비교</Link>
+      </Button>
     </div>
   )
 }

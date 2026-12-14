@@ -20,7 +20,15 @@ export function TodayPage() {
     return (
       <section>
         <PageHeader title="오늘의 학습" />
-        <Empty title="아직 스터디가 없어요" description="스터디를 만들거나 초대 코드로 가입하면 학습을 시작할 수 있어요." />
+        <Empty
+          title="아직 스터디가 없어요"
+          description="스터디를 만들거나 초대 코드로 가입하면 학습을 시작할 수 있어요."
+          action={
+            <Button asChild>
+              <Link to="/study">스터디 시작하기</Link>
+            </Button>
+          }
+        />
       </section>
     )
   }
@@ -94,7 +102,12 @@ function TodayLists({ today, onMore }: { today: TodayLearning; onMore: () => voi
         </Block>
       ) : (
         <Block title="새 학습">
-          <Note>진행 중인 모임이 없어요.</Note>
+          <Note>
+            <span>진행 중인 모임이 없어요.</span>
+            <Button asChild variant="outline">
+              <Link to="/meeting">모임 보기</Link>
+            </Button>
+          </Note>
         </Block>
       )}
 

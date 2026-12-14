@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { toApiError } from '@/api/errors'
 import { fetchFirstAnswers, fetchQuestion, type FirstAnswers } from '@/api/learning'
 import { PageHeader } from '@/components/PageHeader'
@@ -24,6 +24,7 @@ async function loadComparison(questionId: number) {
 function Comparison({ questionId }: { questionId: number }) {
   const load = useCallback(() => loadComparison(questionId), [questionId])
   const { state, retry } = useLoad(load)
+  const fromDiscussion = (useLocation().state as { from?: string } | null)?.from === 'discussion'
 
   return (
     <section className="mx-auto max-w-2xl">
@@ -31,7 +32,7 @@ function Comparison({ questionId }: { questionId: number }) {
         title="첫 답변 비교"
         action={
           <Button asChild variant="outline">
-            <Link to="/">오늘의 학습</Link>
+            {fromDiscussion ? <Link to="/meeting/discussion">토론으로</Link> : <Link to="/">오늘의 학습</Link>}
           </Button>
         }
       />

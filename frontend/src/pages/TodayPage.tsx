@@ -107,12 +107,12 @@ function TodayLists({ today, onMore }: { today: TodayLearning; onMore: () => voi
       >
         {carryOver.items.length > 0 ? (
           <Rows>
-            {carryOver.items.map((item) => (
+            {carryOver.items.map((item, index) => (
               <Row
                 key={item.questionId}
                 to={`/questions/${item.questionId}`}
-                label={item.problemSetTitle}
-                detail={item.meetingTitle}
+                label={`이월 ${index + 1}`}
+                detail={`${item.problemSetTitle} · ${item.meetingTitle}`}
                 action="풀기"
               />
             ))}

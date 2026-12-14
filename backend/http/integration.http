@@ -1,0 +1,616 @@
+# 로그인부터 모임 완료까지 한 흐름을 순서대로 호출합니다 (#106).
+# 실행: IntelliJ에서 환경 local을 고르고 파일 전체를 실행합니다. 앞 요청의 응답 값(토큰, id)을 뒤 요청이 씁니다.
+# 새 DB에서 local 프로필로 실행합니다(SPRING_PROFILES_ACTIVE=local ./gradlew bootTestRun 등). 한 사람은 한 스터디에만 속해서, 같은 DB로 다시 돌리면 스터디 만들기부터 실패합니다.
+# user1~user4는 local 프로필이 만드는 개발용 사용자 id입니다. 앱 시작 로그의 "/dev/login용 DEV 사용자"와 다르면 http-client.env.json을 고칩니다.
+
+### 1-1 로그인: 개발용1(스터디장)
+POST {{host}}/dev/login
+Content-Type: application/json
+
+{ "userId": {{user1}} }
+
+> {%
+    client.test("1-1 로그인", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.accessToken, "accessToken 없음");
+    });
+    client.global.set("t1", response.body.accessToken);
+%}
+
+### 1-2 토큰 갱신 (방금 받은 Refresh Token 쿠키)
+POST {{host}}/api/auth/refresh
+
+> {%
+    client.test("1-2 토큰 갱신", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.expiresIn === 1800, "expiresIn " + response.body.expiresIn);
+    });
+    client.global.set("t1", response.body.accessToken);
+%}
+
+### 1-3 내 정보: 스터디 없음
+GET {{host}}/api/users/me
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("1-3 내 정보", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.study === null, "study가 null이 아님");
+    });
+%}
+
+### 1-4 로그인: 개발용2
+POST {{host}}/dev/login
+Content-Type: application/json
+
+{ "userId": {{user2}} }
+
+> {% client.global.set("t2", response.body.accessToken); %}
+
+### 1-5 로그인: 개발용3
+POST {{host}}/dev/login
+Content-Type: application/json
+
+{ "userId": {{user3}} }
+
+> {% client.global.set("t3", response.body.accessToken); %}
+
+### 1-6 로그인: 개발용4
+POST {{host}}/dev/login
+Content-Type: application/json
+
+{ "userId": {{user4}} }
+
+> {%
+    client.test("1-6 구성원 로그인", function () {
+        client.assert(client.global.get("t2") && client.global.get("t3") && response.body.accessToken, "토큰 없음");
+    });
+    client.global.set("t4", response.body.accessToken);
+    // 4-10에서 로그아웃한 토큰을 다시 보냅니다. 로그아웃 응답이 저장된 쿠키를 지우므로 값을 따로 담아 둡니다.
+    const cookie = response.headers.valuesOf("Set-Cookie").find(value => value.startsWith("refresh_token="));
+    client.global.set("refresh4", cookie.split(";")[0]);
+%}
+
+### 1-7 스터디 만들기 (개발용1)
+POST {{host}}/api/studies
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "name": "CS 면접 스터디" }
+
+> {%
+    client.test("1-7 스터디 만들기", function () {
+        client.assert(response.status === 201, "status " + response.status);
+        client.assert(response.body.role === "LEADER", "role " + response.body.role);
+    });
+    client.global.set("studyId", response.body.id);
+    client.global.set("inviteCode", response.body.inviteCode);
+%}
+
+### 1-8 가입 (개발용2, 앞뒤 공백도 받음)
+POST {{host}}/api/studies/join
+Authorization: Bearer {{t2}}
+Content-Type: application/json
+
+{ "inviteCode": " {{inviteCode}} " }
+
+> {%
+    client.test("1-8 가입", function () {
+        client.assert(response.status === 200, "status " + response.status);
+    });
+%}
+
+### 1-9 가입 (개발용3)
+POST {{host}}/api/studies/join
+Authorization: Bearer {{t3}}
+Content-Type: application/json
+
+{ "inviteCode": "{{inviteCode}}" }
+
+### 1-10 가입 (개발용4)
+POST {{host}}/api/studies/join
+Authorization: Bearer {{t4}}
+Content-Type: application/json
+
+{ "inviteCode": "{{inviteCode}}" }
+
+> {%
+    client.test("1-10 가입", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.members.length === 4, "구성원 " + response.body.members.length);
+    });
+%}
+
+### 1-11 스터디 조회 (구성원에게는 초대 코드를 숨김)
+GET {{host}}/api/studies/{{studyId}}
+Authorization: Bearer {{t2}}
+
+> {%
+    client.test("1-11 스터디 조회", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.inviteCode === null, "구성원에게 초대 코드가 보임");
+        client.assert(response.body.members.length === 4, "구성원 " + response.body.members.length);
+    });
+%}
+
+### 2-1 문제집 안내
+GET {{host}}/api/guides/problem-set
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("2-1 문제집 안내", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.prompt && response.body.format && response.body.example, "prompt·format·example 중 빠진 것이 있음");
+    });
+%}
+
+### 2-2 문제집 업로드 (개발용1, 범위에 쓸 문제집)
+POST {{host}}/api/studies/{{studyId}}/problem-sets
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{
+  "title": "운영체제 3장: 프로세스와 스레드",
+  "questions": [
+    {
+      "question": "프로세스와 스레드의 차이는 무엇인가?",
+      "answer": "프로세스는 독립된 메모리 공간을 가진 실행 단위이고, 스레드는 프로세스 안에서 자원을 공유하는 실행 흐름이다.",
+      "criterion": "실행 단위와 메모리 공유 여부의 차이를 모두 설명하면 O"
+    },
+    {
+      "question": "문맥 교환(Context Switching)이란 무엇인가?",
+      "answer": "CPU가 실행 중인 프로세스의 상태를 저장하고 다른 프로세스의 상태를 불러와 실행을 넘기는 과정이다.",
+      "criterion": "상태 저장과 복원으로 실행을 넘긴다는 점을 설명하면 O"
+    },
+    {
+      "question": "교착 상태가 생기는 네 가지 조건은 무엇인가?",
+      "answer": "상호 배제, 점유와 대기, 비선점, 순환 대기",
+      "criterion": "네 가지 조건을 모두 말하면 O"
+    }
+  ]
+}
+
+> {%
+    client.test("2-2 문제집 업로드", function () {
+        client.assert(response.status === 201, "status " + response.status);
+        client.assert(response.body.questionCount === 3, "questionCount " + response.body.questionCount);
+    });
+    client.global.set("setA", response.body.id);
+%}
+
+### 2-3 문제집 업로드 (개발용2, 삭제해 볼 문제집)
+POST {{host}}/api/studies/{{studyId}}/problem-sets
+Authorization: Bearer {{t2}}
+Content-Type: application/json
+
+{
+  "title": "삭제 확인용",
+  "questions": [
+    { "question": "TCP와 UDP의 차이는?", "answer": "TCP는 연결 지향이고 신뢰성을 보장하며, UDP는 비연결이고 빠르다.", "criterion": "연결 여부와 신뢰성 차이를 말하면 O" }
+  ]
+}
+
+> {%
+    client.test("2-3 문제집 업로드", function () {
+        client.assert(response.status === 201, "status " + response.status);
+    });
+    client.global.set("setB", response.body.id);
+%}
+
+### 2-4 문제집 목록
+GET {{host}}/api/studies/{{studyId}}/problem-sets
+Authorization: Bearer {{t3}}
+
+> {%
+    client.test("2-4 문제집 목록", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.length === 2, "문제집 " + response.body.length);
+    });
+%}
+
+### 2-5 문제집 상세 (정답과 O 기준은 없음)
+GET {{host}}/api/problem-sets/{{setA}}
+Authorization: Bearer {{t3}}
+
+> {%
+    client.test("2-5 문제집 상세", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.questions.length === 3, "문제 " + response.body.questions.length);
+        client.assert(response.body.questions[0].answer === undefined && response.body.questions[0].criterion === undefined, "정답이나 O 기준이 보임");
+    });
+    client.global.set("q1", response.body.questions[0].id);
+    client.global.set("q2", response.body.questions[1].id);
+    client.global.set("q3", response.body.questions[2].id);
+%}
+
+### 2-6 문제집 삭제 (올린 사람)
+DELETE {{host}}/api/problem-sets/{{setB}}
+Authorization: Bearer {{t2}}
+
+> {%
+    client.test("2-6 문제집 삭제", function () {
+        client.assert(response.status === 204, "status " + response.status);
+    });
+%}
+
+### 2-7 오늘 날짜 받기 (모임 날짜에 씀. 모임이 없으면 meeting은 null)
+GET {{host}}/api/learning/today
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("2-7 오늘의 학습(모임 없음)", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.meeting === null && response.body.newLearning === null, "모임 없는데 meeting·newLearning이 있음");
+    });
+    client.global.set("today", response.body.date);
+%}
+
+### 2-8 범위 선택지
+GET {{host}}/api/studies/{{studyId}}/meetings/range-options?problemSetIds={{setA}}
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("2-8 범위 선택지", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body[0].remainingQuestionIds.length === 3, "남은 문제 " + response.body[0].remainingQuestionIds.length);
+    });
+%}
+
+### 2-9 모임 만들기 (오늘 모임, 문제 2개)
+POST {{host}}/api/studies/{{studyId}}/meetings
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "title": "운영체제 모임", "meetingDate": "{{today}}", "questionIds": [{{q1}}, {{q2}}] }
+
+> {%
+    client.test("2-9 모임 만들기", function () {
+        client.assert(response.status === 201, "status " + response.status);
+        client.assert(response.body.status === "IN_PROGRESS", "status " + response.body.status);
+        client.assert(response.body.totalQuestions === 2, "totalQuestions " + response.body.totalQuestions);
+    });
+    client.global.set("meetingId", response.body.id);
+%}
+
+### 2-10 현재 모임
+GET {{host}}/api/studies/{{studyId}}/meetings/current
+Authorization: Bearer {{t2}}
+
+> {%
+    client.test("2-10 현재 모임", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.id === client.global.get("meetingId") * 1, "id " + response.body.id);
+    });
+%}
+
+### 2-11 모임 변경 (제목과 범위, 학습 시작 전이라 범위를 바꿀 수 있음)
+PATCH {{host}}/api/meetings/{{meetingId}}
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "title": "운영체제 3장 모임", "questionIds": [{{q1}}, {{q2}}, {{q3}}] }
+
+> {%
+    client.test("2-11 모임 변경", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.totalQuestions === 3, "totalQuestions " + response.body.totalQuestions);
+    });
+%}
+
+### 2-12 학습 현황 (아직 푼 문제 없음)
+GET {{host}}/api/meetings/{{meetingId}}/progress
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("2-12 학습 현황", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.me.completed === 0 && response.body.me.remainingNew === 3, "me " + JSON.stringify(response.body.me));
+        client.assert(response.body.members.length === 4, "members " + response.body.members.length);
+    });
+%}
+
+### 3-1 오늘의 학습 (신규 3개)
+GET {{host}}/api/learning/today
+Authorization: Bearer {{t2}}
+
+> {%
+    client.test("3-1 오늘의 학습", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.newLearning.remaining === 3, "remaining " + response.body.newLearning.remaining);
+    });
+%}
+
+### 3-2 문제 조회 (처음 푸는 문제)
+GET {{host}}/api/learning/questions/{{q1}}
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("3-2 문제 조회", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.type === "NEW", "type " + response.body.type);
+        client.assert(response.body.answer === undefined && response.body.criterion === undefined, "정답이나 O 기준이 보임");
+    });
+%}
+
+# q1은 정답률 0.5, 확신 오답 1명(토론 후보: CONFIDENT_WRONG, SPLIT). q2는 2명 모두 O(후보, 사유 없음). q3은 아무도 풀지 않음.
+
+### 3-3 풀이 제출: 개발용1 q1 (확신)
+POST {{host}}/api/learning/questions/{{q1}}/attempts
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "answer": "프로세스는 메모리를 따로 쓰고 스레드는 공유한다", "confidence": "CONFIDENT" }
+
+> {%
+    client.test("3-3 풀이 제출", function () {
+        client.assert(response.status === 201, "status " + response.status);
+        client.assert(response.body.isFirst === true && response.body.status === "SUBMITTED", JSON.stringify(response.body));
+        client.assert(response.body.modelAnswer && response.body.criterion, "제출 응답에 정답이나 O 기준이 없음");
+    });
+    client.global.set("a1q1", response.body.attemptId);
+%}
+
+### 3-4 채점: 개발용1 q1 O
+POST {{host}}/api/attempts/{{a1q1}}/grade
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "result": "O" }
+
+> {%
+    client.test("3-4 채점", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.result === "O" && response.body.nextReviewDate, JSON.stringify(response.body));
+    });
+%}
+
+### 3-5 풀이 조회
+GET {{host}}/api/attempts/{{a1q1}}
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("3-5 풀이 조회", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.status === "GRADED", "status " + response.body.status);
+    });
+%}
+
+### 3-6 풀이 제출: 개발용2 q1 (확신)
+POST {{host}}/api/learning/questions/{{q1}}/attempts
+Authorization: Bearer {{t2}}
+Content-Type: application/json
+
+{ "answer": "스레드가 더 가볍다", "confidence": "CONFIDENT" }
+
+> {% client.global.set("a2q1", response.body.attemptId); %}
+
+### 3-7 채점: 개발용2 q1 X (확신 오답)
+POST {{host}}/api/attempts/{{a2q1}}/grade
+Authorization: Bearer {{t2}}
+Content-Type: application/json
+
+{ "result": "X" }
+
+> {% client.test("3-7 채점", function () { client.assert(response.status === 200, "status " + response.status); }); %}
+
+### 3-8 풀이 제출: 개발용3 q1 (모름)
+POST {{host}}/api/learning/questions/{{q1}}/attempts
+Authorization: Bearer {{t3}}
+Content-Type: application/json
+
+{ "answer": "프로세스는 독립된 메모리, 스레드는 프로세스 자원을 공유", "confidence": "UNSURE" }
+
+> {% client.global.set("a3q1", response.body.attemptId); %}
+
+### 3-9 채점: 개발용3 q1 O
+POST {{host}}/api/attempts/{{a3q1}}/grade
+Authorization: Bearer {{t3}}
+Content-Type: application/json
+
+{ "result": "O" }
+
+> {% client.test("3-9 채점", function () { client.assert(response.status === 200, "status " + response.status); }); %}
+
+### 3-10 풀이 제출: 개발용4 q1 (모름)
+POST {{host}}/api/learning/questions/{{q1}}/attempts
+Authorization: Bearer {{t4}}
+Content-Type: application/json
+
+{ "answer": "잘 모르겠다", "confidence": "UNSURE" }
+
+> {% client.global.set("a4q1", response.body.attemptId); %}
+
+### 3-11 채점: 개발용4 q1 X
+POST {{host}}/api/attempts/{{a4q1}}/grade
+Authorization: Bearer {{t4}}
+Content-Type: application/json
+
+{ "result": "X" }
+
+> {% client.test("3-11 채점", function () { client.assert(response.status === 200, "status " + response.status); }); %}
+
+### 3-12 풀이 제출: 개발용1 q2
+POST {{host}}/api/learning/questions/{{q2}}/attempts
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "answer": "프로세스 상태를 저장하고 다른 프로세스 상태를 불러와 실행을 넘기는 것", "confidence": "CONFIDENT" }
+
+> {% client.global.set("a1q2", response.body.attemptId); %}
+
+### 3-13 채점: 개발용1 q2 O
+POST {{host}}/api/attempts/{{a1q2}}/grade
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "result": "O" }
+
+> {% client.test("3-13 채점", function () { client.assert(response.status === 200, "status " + response.status); }); %}
+
+### 3-14 풀이 제출: 개발용2 q2
+POST {{host}}/api/learning/questions/{{q2}}/attempts
+Authorization: Bearer {{t2}}
+Content-Type: application/json
+
+{ "answer": "CPU가 상태를 저장하고 복원하며 실행을 바꾸는 것", "confidence": "CONFIDENT" }
+
+> {% client.global.set("a2q2", response.body.attemptId); %}
+
+### 3-15 채점: 개발용2 q2 O
+POST {{host}}/api/attempts/{{a2q2}}/grade
+Authorization: Bearer {{t2}}
+Content-Type: application/json
+
+{ "result": "O" }
+
+> {% client.test("3-15 채점", function () { client.assert(response.status === 200, "status " + response.status); }); %}
+
+### 3-16 첫 답변 비교 (내 답에만 mine: true)
+GET {{host}}/api/learning/questions/{{q1}}/first-answers
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("3-16 첫 답변 비교", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.answers.length === 4, "answers " + response.body.answers.length);
+        var mine = response.body.answers.filter(function (a) { return a.mine === true; });
+        client.assert(mine.length === 1, "mine " + mine.length);
+    });
+%}
+
+### 3-17 학습 현황 (개발용1은 2문제 완료)
+GET {{host}}/api/meetings/{{meetingId}}/progress
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("3-17 학습 현황", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.me.completed === 2 && response.body.me.remainingNew === 1, "me " + JSON.stringify(response.body.me));
+    });
+%}
+
+### 4-1 첫 풀이 통계
+GET {{host}}/api/meetings/{{meetingId}}/question-stats
+Authorization: Bearer {{t2}}
+
+> {%
+    client.test("4-1 첫 풀이 통계", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.length === 3, "문제 " + response.body.length);
+        var s = response.body[0];
+        client.assert(s.firstAttempts === 4 && s.oCount === 2 && s.correctRate === 0.5 && s.confidentWrong === 1, JSON.stringify(s));
+    });
+%}
+
+### 4-2 토론 후보
+GET {{host}}/api/meetings/{{meetingId}}/candidates
+Authorization: Bearer {{t2}}
+
+> {%
+    client.test("4-2 토론 후보", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.length === 2, "후보 " + response.body.length);
+        var first = response.body[0];
+        client.assert(first.questionId === client.global.get("q1") * 1, "첫 후보 " + first.questionId);
+        client.assert(first.reasons.indexOf("CONFIDENT_WRONG") >= 0 && first.reasons.indexOf("SPLIT") >= 0, "reasons " + first.reasons);
+        client.assert(response.body[1].reasons.length === 0, "q2 reasons " + response.body[1].reasons);
+    });
+%}
+
+### 4-3 안건 확정
+PUT {{host}}/api/meetings/{{meetingId}}/agenda
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "questionIds": [{{q1}}] }
+
+> {%
+    client.test("4-3 안건 확정", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.length === 1 && response.body[0].result === null, JSON.stringify(response.body));
+        client.assert(response.body[0].snapshot.firstAttempts === 4, "snapshot " + JSON.stringify(response.body[0].snapshot));
+    });
+%}
+
+### 4-4 토론 결과 저장 (O 기준 변경)
+PUT {{host}}/api/meetings/{{meetingId}}/agenda/{{q1}}/result
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "conclusion": "메모리 공유 범위를 언급하지 않으면 X로 본다.", "newCriterion": "실행 단위와 메모리 공유 범위를 모두 설명하면 O" }
+
+> {%
+    client.test("4-4 토론 결과 저장", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.criterionChanged === true, "criterionChanged " + response.body.criterionChanged);
+    });
+%}
+
+### 4-5 안건 조회 (구성원, O 기준은 없음)
+GET {{host}}/api/meetings/{{meetingId}}/agenda
+Authorization: Bearer {{t4}}
+
+> {%
+    client.test("4-5 안건 조회", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        var result = response.body[0].result;
+        client.assert(result.conclusion && result.criterionChanged === true, JSON.stringify(result));
+        client.assert(result.criterion === undefined, "안건 조회에 O 기준이 보임");
+    });
+%}
+
+### 4-6 바뀐 O 기준 확인 (첫 답변 비교의 currentCriterion)
+GET {{host}}/api/learning/questions/{{q1}}/first-answers
+Authorization: Bearer {{t2}}
+
+> {%
+    client.test("4-6 바뀐 O 기준", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.currentCriterion === "실행 단위와 메모리 공유 범위를 모두 설명하면 O", "currentCriterion " + response.body.currentCriterion);
+    });
+%}
+
+### 4-7 모임 완료 (안건 문제의 복습을 당김)
+POST {{host}}/api/meetings/{{meetingId}}/complete
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("4-7 모임 완료", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.status === "COMPLETED", "status " + response.body.status);
+        // 같은 날 흐름이라 당겨지는 인원은 0명. 실제 당기기는 ReviewScheduleWriterTest가 검증합니다.
+        client.assert(response.body.rescheduled.length === 1 && response.body.rescheduled[0].questionId === client.global.get("q1") * 1 && response.body.rescheduled[0].affectedMembers === 0, JSON.stringify(response.body.rescheduled));
+    });
+%}
+
+### 4-8 완료 뒤 현재 모임 없음
+GET {{host}}/api/studies/{{studyId}}/meetings/current
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("4-8 현재 모임 없음", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body === null || response.body === "", "모임이 남아 있음 " + JSON.stringify(response.body));
+    });
+%}
+
+### 4-9 로그아웃 (마지막으로 로그인한 개발용4의 쿠키)
+POST {{host}}/api/auth/logout
+Authorization: Bearer {{t4}}
+
+> {%
+    client.test("4-9 로그아웃", function () {
+        client.assert(response.status === 200, "status " + response.status);
+    });
+%}
+
+### 4-10 로그아웃한 Refresh Token으로는 갱신 실패
+POST {{host}}/api/auth/refresh
+Cookie: {{refresh4}}
+
+> {%
+    client.test("4-10 로그아웃 뒤 갱신 실패", function () {
+        client.assert(response.status === 401, "status " + response.status);
+        client.assert(response.body.code === "INVALID_REFRESH_TOKEN", "code " + response.body.code);
+    });
+%}

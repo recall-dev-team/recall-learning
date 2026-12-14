@@ -2,11 +2,14 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import { RequireAuth } from './auth/RequireAuth'
 import { Layout } from './components/Layout'
-import { HomePage } from './pages/HomePage'
+import { AttemptPage } from './pages/AttemptPage'
+import { FirstAnswersPage } from './pages/FirstAnswersPage'
 import { LoginPage } from './pages/LoginPage'
 import { LoginSuccessPage } from './pages/LoginSuccessPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProblemSetsPage } from './pages/ProblemSetsPage'
+import { SolvePage } from './pages/SolvePage'
+import { TodayPage } from './pages/TodayPage'
 
 /**
  * 화면 주소 목록. 로그인이 필요한 화면은 RequireAuth 아래에 둡니다.
@@ -21,7 +24,10 @@ export default function App() {
           <Route path="/login/success" element={<LoginSuccessPage />} />
           <Route element={<RequireAuth />}>
             <Route element={<Layout />}>
-              <Route index element={<HomePage />} />
+              <Route index element={<TodayPage />} />
+              <Route path="questions/:questionId" element={<SolvePage />} />
+              <Route path="questions/:questionId/first-answers" element={<FirstAnswersPage />} />
+              <Route path="attempts/:attemptId" element={<AttemptPage />} />
               <Route path="problem-sets" element={<ProblemSetsPage />} />
             </Route>
           </Route>

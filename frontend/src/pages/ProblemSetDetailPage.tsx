@@ -91,7 +91,7 @@ function Detail({ problemSet, inUse }: { problemSet: ProblemSetDetail; inUse: bo
         {problemSet.questions.map((question) => (
           <li key={question.id} className="flex gap-4 py-4">
             <span className="w-8 shrink-0 text-right font-semibold text-muted-foreground tabular-nums">{question.order}</span>
-            <p className="whitespace-pre-line">{question.question}</p>
+            <p className="min-w-0 break-words whitespace-pre-line">{question.question}</p>
           </li>
         ))}
       </ol>

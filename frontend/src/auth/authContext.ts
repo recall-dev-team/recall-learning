@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react'
 import type { Me } from '../api/users'
 
-export type AuthStatus = 'loading' | 'authenticated' | 'anonymous'
+/** `unavailable`: 앱을 열 때 서버에 닿지 못해 로그인 상태를 확인하지 못함. 로그아웃과 구분해 다시 시도를 보여 줍니다. */
+export type AuthStatus = 'loading' | 'authenticated' | 'anonymous' | 'unavailable'
 
 export interface AuthState {
   status: AuthStatus
@@ -11,6 +12,8 @@ export interface AuthState {
   devLogin: (userId: number) => Promise<void>
   /** 스터디 가입처럼 내 정보가 바뀐 뒤 다시 불러옵니다. */
   reloadMe: () => Promise<void>
+  /** `unavailable`일 때 로그인 상태 확인을 다시 합니다. */
+  retryRestore: () => void
   logout: () => Promise<void>
 }
 

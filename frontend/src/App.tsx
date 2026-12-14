@@ -6,6 +6,8 @@ import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { LoginSuccessPage } from './pages/LoginSuccessPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ProblemSetDetailPage } from './pages/ProblemSetDetailPage'
+import { ProblemSetUploadPage } from './pages/ProblemSetUploadPage'
 import { ProblemSetsPage } from './pages/ProblemSetsPage'
 
 /**
@@ -23,6 +25,8 @@ export default function App() {
             <Route element={<Layout />}>
               <Route index element={<HomePage />} />
               <Route path="problem-sets" element={<ProblemSetsPage />} />
+              <Route path="problem-sets/new" element={<ProblemSetUploadPage />} />
+              <Route path="problem-sets/:setId" element={<ProblemSetDetailPage />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFoundPage />} />

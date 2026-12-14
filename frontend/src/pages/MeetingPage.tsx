@@ -4,21 +4,13 @@ import { toApiError } from '@/api/errors'
 import { fetchCurrentMeeting, fetchMeetingProgress, type Meeting, type MeetingProgress } from '@/api/meetings'
 import { useAuth } from '@/auth/authContext'
 import { PageHeader } from '@/components/PageHeader'
+import { RefreshControl } from '@/components/RefreshControl'
 import { Empty, ErrorState, Loading } from '@/components/StatusView'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDay } from '@/lib/date'
 import { useLoad } from '@/lib/useLoad'
-
-// 하루의 기준이 한국 시간이므로 불러온 시각도 한국 시간으로 보여 줍니다.
-const timeFormat = new Intl.DateTimeFormat('ko-KR', {
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hourCycle: 'h23',
-  timeZone: 'Asia/Seoul',
-})
 
 /**
  * 진행 중인 모임과 진행 현황. 모임 정보와 진행 현황은 모두 보고, 모임 만들기·수정 버튼은 스터디장에게만 보입니다
@@ -76,8 +68,15 @@ function CurrentMeeting({ studyId, studyName, isLeader }: { studyId: number; stu
 function MeetingSummary({ meeting }: { meeting: Meeting }) {
   return (
     <section>
-      <h2 className="text-2xl font-extrabold">{meeting.title}</h2>
-      <p className="mt-1 text-sm font-bold text-muted-foreground">{formatDay(meeting.meetingDate)}</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-extrabold">{meeting.title}</h2>
+          <p className="mt-1 text-sm font-bold text-muted-foreground">{formatDay(meeting.meetingDate)}</p>
+        </div>
+        <Button asChild variant="outline">
+          <Link to="/meeting/discussion">토론</Link>
+        </Button>
+      </div>
       <div className="mt-5 flex items-baseline justify-between gap-4">
         <h3 className="font-bold">범위</h3>
         <p className="text-sm font-bold text-muted-foreground tabular-nums">{meeting.totalQuestions}문제</p>
@@ -137,14 +136,7 @@ function ProgressBlock({ meetingId }: { meetingId: number }) {
     <section>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 className="text-xl font-extrabold">진행 현황</h2>
-        {loaded && (
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-muted-foreground tabular-nums">{timeFormat.format(loaded.loadedAt)} 기준</span>
-            <Button variant="outline" size="sm" onClick={refresh} disabled={refreshing}>
-              {refreshing ? '불러오는 중...' : '새로고침'}
-            </Button>
-          </div>
-        )}
+        {loaded && <RefreshControl loadedAt={loaded.loadedAt} refreshing={refreshing} onRefresh={refresh} />}
       </div>
       {loaded && error !== null && (
         <p role="alert" className="mt-2 text-right text-sm font-semibold text-wrong">

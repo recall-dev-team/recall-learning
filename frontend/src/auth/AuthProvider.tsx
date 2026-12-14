@@ -65,11 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       reloadMe: loadMe,
       logout: async () => {
-        try {
-          await authApi.logout()
-        } finally {
-          signOutLocally()
-        }
+        await authApi.logout()
+        signOutLocally()
       },
     }),
     [status, me, loadMe, signOutLocally],

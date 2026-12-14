@@ -56,6 +56,12 @@ button,
   align-items: center;
 }
 
+.layout-error {
+  margin: 0;
+  padding: 0.5rem 1.5rem;
+  text-align: right;
+}
+
 .layout-main {
   max-width: 960px;
   margin: 0 auto;

@@ -1,0 +1,554 @@
+# 문제집·모임·학습의 예외 상황을 호출합니다 (#106의 2·3구간). 권한, 잘못된 입력, 상태에 맞지 않는 요청을 서버가 막는지 봅니다.
+# 실행 방법은 integration.http와 같고, 새 DB에서 실행합니다. user1~user3은 스터디 A, user4는 다른 스터디 B입니다.
+
+### S-1 로그인 1
+POST {{host}}/dev/login
+Content-Type: application/json
+
+{ "userId": {{user1}} }
+
+> {% client.global.set("t1", response.body.accessToken); %}
+
+### S-2 로그인 2
+POST {{host}}/dev/login
+Content-Type: application/json
+
+{ "userId": {{user2}} }
+
+> {% client.global.set("t2", response.body.accessToken); %}
+
+### S-3 로그인 3
+POST {{host}}/dev/login
+Content-Type: application/json
+
+{ "userId": {{user3}} }
+
+> {% client.global.set("t3", response.body.accessToken); %}
+
+### S-4 로그인 4
+POST {{host}}/dev/login
+Content-Type: application/json
+
+{ "userId": {{user4}} }
+
+> {% client.global.set("t4", response.body.accessToken); %}
+
+### S-5 스터디 A (user1)
+POST {{host}}/api/studies
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "name": "스터디 A" }
+
+> {% client.global.set("studyA", response.body.id); client.global.set("codeA", response.body.inviteCode); %}
+
+### S-6 가입 user2
+POST {{host}}/api/studies/join
+Authorization: Bearer {{t2}}
+Content-Type: application/json
+
+{ "inviteCode": "{{codeA}}" }
+
+### S-7 가입 user3
+POST {{host}}/api/studies/join
+Authorization: Bearer {{t3}}
+Content-Type: application/json
+
+{ "inviteCode": "{{codeA}}" }
+
+### S-8 스터디 B (user4)
+POST {{host}}/api/studies
+Authorization: Bearer {{t4}}
+Content-Type: application/json
+
+{ "name": "스터디 B" }
+
+> {% client.global.set("studyB", response.body.id); %}
+
+### S-9 스터디 B 문제집 (user4)
+POST {{host}}/api/studies/{{studyB}}/problem-sets
+Authorization: Bearer {{t4}}
+Content-Type: application/json
+
+{ "title": "B의 문제집", "questions": [ { "question": "B 문제", "answer": "B 답", "criterion": "B 기준" } ] }
+
+> {% client.global.set("setX", response.body.id); %}
+
+### S-10 스터디 B 문제 id
+GET {{host}}/api/problem-sets/{{setX}}
+Authorization: Bearer {{t4}}
+
+> {% client.global.set("qX", response.body.questions[0].id); %}
+
+### E2-1 형식이 틀린 문제집 → 400 INVALID_PROBLEM_SET, details에 위치
+POST {{host}}/api/studies/{{studyA}}/problem-sets
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "title": "틀린 문제집", "questions": [ { "question": "q", "answer": "a", "criterion": "" }, { "question": "q2", "criterion": "c" } ] }
+
+> {%
+    client.log("E2-1 " + response.status + " " + JSON.stringify(response.body));
+    client.test("E2-1 형식 오류", function () {
+        client.assert(response.status === 400 && response.body.code === "INVALID_PROBLEM_SET", response.status + " " + response.body.code);
+        client.assert(response.body.details.length === 2, "details " + JSON.stringify(response.body.details));
+    });
+%}
+
+### E2-2 구성원이 아닌 사람이 업로드 → 403 NOT_STUDY_MEMBER
+POST {{host}}/api/studies/{{studyA}}/problem-sets
+Authorization: Bearer {{t4}}
+Content-Type: application/json
+
+{ "title": "남의 스터디", "questions": [ { "question": "q", "answer": "a", "criterion": "c" } ] }
+
+> {%
+    client.test("E2-2 비구성원 업로드", function () {
+        client.assert(response.status === 403 && response.body.code === "NOT_STUDY_MEMBER", response.status + " " + response.body.code);
+    });
+%}
+
+### S-11 문제집 A (user1, 3문제)
+POST {{host}}/api/studies/{{studyA}}/problem-sets
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "title": "문제집 A", "questions": [
+  { "question": "문제 1", "answer": "답 1", "criterion": "기준 1" },
+  { "question": "문제 2", "answer": "답 2", "criterion": "기준 2" },
+  { "question": "문제 3", "answer": "답 3", "criterion": "기준 3" } ] }
+
+> {% client.global.set("setA", response.body.id); %}
+
+### S-12 문제집 C (user2, 1문제)
+POST {{host}}/api/studies/{{studyA}}/problem-sets
+Authorization: Bearer {{t2}}
+Content-Type: application/json
+
+{ "title": "문제집 C", "questions": [ { "question": "문제 C", "answer": "답 C", "criterion": "기준 C" } ] }
+
+> {% client.global.set("setC", response.body.id); %}
+
+### S-13 문제 id
+GET {{host}}/api/problem-sets/{{setA}}
+Authorization: Bearer {{t1}}
+
+> {%
+    client.global.set("q1", response.body.questions[0].id);
+    client.global.set("q2", response.body.questions[1].id);
+    client.global.set("q3", response.body.questions[2].id);
+%}
+
+### E2-3 다른 스터디의 문제집 상세 → 403 NOT_STUDY_MEMBER
+GET {{host}}/api/problem-sets/{{setX}}
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("E2-3 다른 스터디 문제집", function () {
+        client.assert(response.status === 403 && response.body.code === "NOT_STUDY_MEMBER", response.status + " " + response.body.code);
+    });
+%}
+
+### E2-4 올린 사람이 아닌 구성원이 삭제 → 403 NOT_UPLOADER
+DELETE {{host}}/api/problem-sets/{{setC}}
+Authorization: Bearer {{t3}}
+
+> {%
+    client.test("E2-4 남의 문제집 삭제", function () {
+        client.assert(response.status === 403 && response.body.code === "NOT_UPLOADER", response.status + " " + response.body.code);
+    });
+%}
+
+### E2-5 토큰 없이 목록 → 401 UNAUTHENTICATED
+GET {{host}}/api/studies/{{studyA}}/problem-sets
+
+> {%
+    client.test("E2-5 토큰 없음", function () {
+        client.assert(response.status === 401 && response.body.code === "UNAUTHENTICATED", response.status + " " + response.body.code);
+    });
+%}
+
+### S-14 오늘 날짜
+GET {{host}}/api/learning/today
+Authorization: Bearer {{t1}}
+
+> {% client.global.set("today", response.body.date); %}
+
+### E2-6 구성원이 모임 만들기 → 403 NOT_STUDY_LEADER
+POST {{host}}/api/studies/{{studyA}}/meetings
+Authorization: Bearer {{t2}}
+Content-Type: application/json
+
+{ "title": "모임", "meetingDate": "{{today}}", "questionIds": [{{q1}}] }
+
+> {%
+    client.test("E2-6 구성원이 모임 만들기", function () {
+        client.assert(response.status === 403 && response.body.code === "NOT_STUDY_LEADER", response.status + " " + response.body.code);
+    });
+%}
+
+### E2-7 지난 날짜로 모임 → 400
+POST {{host}}/api/studies/{{studyA}}/meetings
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "title": "모임", "meetingDate": "2020-01-01", "questionIds": [{{q1}}] }
+
+> {%
+    client.log("E2-7 " + response.status + " " + JSON.stringify(response.body));
+    client.test("E2-7 지난 날짜", function () { client.assert(response.status === 400, "status " + response.status); });
+%}
+
+### E2-8 빈 범위 → 400 VALIDATION_ERROR
+POST {{host}}/api/studies/{{studyA}}/meetings
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "title": "모임", "meetingDate": "{{today}}", "questionIds": [] }
+
+> {%
+    client.log("E2-8 " + response.status + " " + JSON.stringify(response.body));
+    client.test("E2-8 빈 범위", function () {
+        client.assert(response.status === 400 && response.body.code === "VALIDATION_ERROR", response.status + " " + response.body.code);
+    });
+%}
+
+### E2-9 다른 스터디의 문제를 범위에 → 404
+POST {{host}}/api/studies/{{studyA}}/meetings
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "title": "모임", "meetingDate": "{{today}}", "questionIds": [{{q1}}, {{qX}}] }
+
+> {%
+    client.log("E2-9 " + response.status + " " + JSON.stringify(response.body));
+    client.test("E2-9 다른 스터디 문제", function () { client.assert(response.status === 404, "status " + response.status); });
+%}
+
+### E2-10 중복 문제 → 400
+POST {{host}}/api/studies/{{studyA}}/meetings
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "title": "모임", "meetingDate": "{{today}}", "questionIds": [{{q1}}, {{q1}}] }
+
+> {%
+    client.log("E2-10 " + response.status + " " + JSON.stringify(response.body));
+    client.test("E2-10 중복 문제", function () { client.assert(response.status === 400, "status " + response.status); });
+%}
+
+### S-15 모임 만들기 (q1, q2)
+POST {{host}}/api/studies/{{studyA}}/meetings
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "title": "모임", "meetingDate": "{{today}}", "questionIds": [{{q1}}, {{q2}}] }
+
+> {%
+    client.test("S-15 모임 만들기", function () { client.assert(response.status === 201, "status " + response.status + " " + JSON.stringify(response.body)); });
+    client.global.set("meetingId", response.body.id);
+%}
+
+### E2-11 진행 중인 모임이 있는데 또 만들기 → 400 ACTIVE_MEETING_EXISTS
+POST {{host}}/api/studies/{{studyA}}/meetings
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "title": "모임 2", "meetingDate": "{{today}}", "questionIds": [{{q3}}] }
+
+> {%
+    client.test("E2-11 모임 중복", function () {
+        client.assert(response.status === 400 && response.body.code === "ACTIVE_MEETING_EXISTS", response.status + " " + response.body.code);
+    });
+%}
+
+### E2-12 범위에 쓰인 문제집 삭제 → 400 PROBLEM_SET_IN_USE
+DELETE {{host}}/api/problem-sets/{{setA}}
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("E2-12 쓰는 문제집 삭제", function () {
+        client.assert(response.status === 400 && response.body.code === "PROBLEM_SET_IN_USE", response.status + " " + response.body.code);
+    });
+%}
+
+### E2-13 목록의 inUse (A는 true, C는 false)
+GET {{host}}/api/studies/{{studyA}}/problem-sets
+Authorization: Bearer {{t3}}
+
+> {%
+    client.test("E2-13 inUse", function () {
+        var a = response.body.filter(function (s) { return s.id === client.global.get("setA") * 1; })[0];
+        var c = response.body.filter(function (s) { return s.id === client.global.get("setC") * 1; })[0];
+        client.assert(a.inUse === true && c.inUse === false, JSON.stringify(response.body));
+    });
+%}
+
+### E2-14 범위 선택지: 남은 문제는 q3 하나
+GET {{host}}/api/studies/{{studyA}}/meetings/range-options?problemSetIds={{setA}}
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("E2-14 남은 문제", function () {
+        var r = response.body[0].remainingQuestionIds;
+        client.assert(r.length === 1 && r[0] === client.global.get("q3") * 1, JSON.stringify(response.body));
+    });
+%}
+
+### E2-15 다른 스터디 사람이 학습 현황 → 403
+GET {{host}}/api/meetings/{{meetingId}}/progress
+Authorization: Bearer {{t4}}
+
+> {%
+    client.log("E2-15 " + response.status + " " + JSON.stringify(response.body));
+    client.test("E2-15 비구성원 학습 현황", function () { client.assert(response.status === 403 || response.status === 404, "status " + response.status); });
+%}
+
+### E3-1 범위에 없는 문제 조회 → 403 QUESTION_NOT_OPEN
+GET {{host}}/api/learning/questions/{{q3}}
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("E3-1 열리지 않은 문제 조회", function () {
+        client.assert(response.status === 403 && response.body.code === "QUESTION_NOT_OPEN", response.status + " " + response.body.code);
+    });
+%}
+
+### E3-2 범위에 없는 문제에 제출 → 403 QUESTION_NOT_OPEN
+POST {{host}}/api/learning/questions/{{q3}}/attempts
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "answer": "답", "confidence": "CONFIDENT" }
+
+> {%
+    client.test("E3-2 열리지 않은 문제 제출", function () {
+        client.assert(response.status === 403 && response.body.code === "QUESTION_NOT_OPEN", response.status + " " + response.body.code);
+    });
+%}
+
+### E3-3 다른 스터디 사람이 문제 조회 → 403 또는 404
+GET {{host}}/api/learning/questions/{{q1}}
+Authorization: Bearer {{t4}}
+
+> {%
+    client.log("E3-3 " + response.status + " " + JSON.stringify(response.body));
+    client.test("E3-3 다른 스터디 문제 조회", function () { client.assert(response.status === 403 || response.status === 404, "status " + response.status); });
+%}
+
+### E3-4 없는 문제 조회 → 404 또는 403
+GET {{host}}/api/learning/questions/999999
+Authorization: Bearer {{t1}}
+
+> {%
+    client.log("E3-4 " + response.status + " " + JSON.stringify(response.body));
+    client.test("E3-4 없는 문제", function () { client.assert(response.status === 403 || response.status === 404, "status " + response.status); });
+%}
+
+### E3-5 확신도 값이 틀림 → 400 VALIDATION_ERROR
+POST {{host}}/api/learning/questions/{{q1}}/attempts
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "answer": "답", "confidence": "MAYBE" }
+
+> {%
+    client.log("E3-5 " + response.status + " " + JSON.stringify(response.body));
+    client.test("E3-5 확신도 오류", function () {
+        client.assert(response.status === 400 && response.body.code === "VALIDATION_ERROR", response.status + " " + response.body.code);
+    });
+%}
+
+### E3-6 빈 답 → 400 VALIDATION_ERROR
+POST {{host}}/api/learning/questions/{{q1}}/attempts
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "answer": "  ", "confidence": "CONFIDENT" }
+
+> {%
+    client.log("E3-6 " + response.status + " " + JSON.stringify(response.body));
+    client.test("E3-6 빈 답", function () {
+        client.assert(response.status === 400 && response.body.code === "VALIDATION_ERROR", response.status + " " + response.body.code);
+    });
+%}
+
+### E3-7 1,001자 답 → 400 VALIDATION_ERROR
+< {% request.variables.set("longAnswer", "가".repeat(1001)); %}
+POST {{host}}/api/learning/questions/{{q1}}/attempts
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "answer": "{{longAnswer}}", "confidence": "CONFIDENT" }
+
+> {%
+    client.log("E3-7 " + response.status + " " + (response.body.code || ""));
+    client.test("E3-7 긴 답", function () {
+        client.assert(response.status === 400 && response.body.code === "VALIDATION_ERROR", response.status + " " + response.body.code);
+    });
+%}
+
+### S-16 제출 (user1, q1)
+POST {{host}}/api/learning/questions/{{q1}}/attempts
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "answer": "내 답", "confidence": "CONFIDENT" }
+
+> {%
+    client.test("S-16 제출", function () { client.assert(response.status === 201 && response.body.isFirst === true, response.status + " " + JSON.stringify(response.body)); });
+    client.global.set("a1", response.body.attemptId);
+%}
+
+### E3-8 채점 전 다시 제출 → 400 ATTEMPT_IN_PROGRESS, details에 attemptId
+POST {{host}}/api/learning/questions/{{q1}}/attempts
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "answer": "두 번째", "confidence": "UNSURE" }
+
+> {%
+    client.test("E3-8 채점 전 다시 제출", function () {
+        client.assert(response.status === 400 && response.body.code === "ATTEMPT_IN_PROGRESS", response.status + " " + response.body.code);
+        client.assert(response.body.details[0].attemptId === client.global.get("a1") * 1, JSON.stringify(response.body.details));
+    });
+%}
+
+### E3-9 오늘의 학습에 채점 전 풀이가 보임
+GET {{host}}/api/learning/today
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("E3-9 채점 전 풀이", function () {
+        var u = response.body.unfinishedAttempts;
+        client.assert(u.length === 1 && u[0].attemptId === client.global.get("a1") * 1, JSON.stringify(u));
+    });
+%}
+
+### E3-10 문제 조회: REVIEW, unfinishedAttemptId
+GET {{host}}/api/learning/questions/{{q1}}
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("E3-10 낸 적 있는 문제", function () {
+        client.assert(response.body.type === "REVIEW" && response.body.unfinishedAttemptId === client.global.get("a1") * 1, JSON.stringify(response.body));
+    });
+%}
+
+### E3-11 채점 전 첫 답변 비교 → 403 OWN_GRADING_REQUIRED
+GET {{host}}/api/learning/questions/{{q1}}/first-answers
+Authorization: Bearer {{t1}}
+
+> {%
+    client.test("E3-11 채점 전 답변 비교", function () {
+        client.assert(response.status === 403 && response.body.code === "OWN_GRADING_REQUIRED", response.status + " " + response.body.code);
+    });
+%}
+
+### E3-12 남의 풀이 조회 → 404 또는 403
+GET {{host}}/api/attempts/{{a1}}
+Authorization: Bearer {{t2}}
+
+> {%
+    client.log("E3-12 " + response.status + " " + JSON.stringify(response.body));
+    client.test("E3-12 남의 풀이 조회", function () { client.assert(response.status === 403 || response.status === 404, "status " + response.status); });
+%}
+
+### E3-13 남의 풀이 채점 → 404 또는 403
+POST {{host}}/api/attempts/{{a1}}/grade
+Authorization: Bearer {{t2}}
+Content-Type: application/json
+
+{ "result": "O" }
+
+> {%
+    client.log("E3-13 " + response.status + " " + JSON.stringify(response.body));
+    client.test("E3-13 남의 풀이 채점", function () { client.assert(response.status === 403 || response.status === 404, "status " + response.status); });
+%}
+
+### E3-14 채점 값이 틀림 → 400 VALIDATION_ERROR
+POST {{host}}/api/attempts/{{a1}}/grade
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "result": "Z" }
+
+> {%
+    client.log("E3-14 " + response.status + " " + JSON.stringify(response.body));
+    client.test("E3-14 채점 값 오류", function () {
+        client.assert(response.status === 400 && response.body.code === "VALIDATION_ERROR", response.status + " " + response.body.code);
+    });
+%}
+
+### S-17 채점 X
+POST {{host}}/api/attempts/{{a1}}/grade
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "result": "X" }
+
+> {%
+    client.log("S-17 " + JSON.stringify(response.body) + " today=" + client.global.get("today"));
+    client.test("S-17 채점 X", function () { client.assert(response.status === 200 && response.body.result === "X", response.status + " " + JSON.stringify(response.body)); });
+%}
+
+### E3-15 다시 채점 → 400 ALREADY_GRADED
+POST {{host}}/api/attempts/{{a1}}/grade
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "result": "O" }
+
+> {%
+    client.test("E3-15 다시 채점", function () {
+        client.assert(response.status === 400 && response.body.code === "ALREADY_GRADED", response.status + " " + response.body.code);
+    });
+%}
+
+### E3-16 학습 시작 뒤 범위 변경 → 400 LEARNING_STARTED
+PATCH {{host}}/api/meetings/{{meetingId}}
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "questionIds": [{{q1}}, {{q2}}, {{q3}}] }
+
+> {%
+    client.test("E3-16 학습 시작 뒤 범위 변경", function () {
+        client.assert(response.status === 400 && response.body.code === "LEARNING_STARTED", response.status + " " + response.body.code);
+    });
+%}
+
+### E3-17 학습 시작 뒤 제목만 변경 → 200
+PATCH {{host}}/api/meetings/{{meetingId}}
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "title": "제목만 바꿈" }
+
+> {%
+    client.test("E3-17 제목만 변경", function () { client.assert(response.status === 200 && response.body.title === "제목만 바꿈", response.status + " " + JSON.stringify(response.body)); });
+%}
+
+### E3-18 채점 뒤 다시 제출 → 201, isFirst false
+POST {{host}}/api/learning/questions/{{q1}}/attempts
+Authorization: Bearer {{t1}}
+Content-Type: application/json
+
+{ "answer": "다시 푼 답", "confidence": "UNSURE" }
+
+> {%
+    client.test("E3-18 다시 풀기", function () { client.assert(response.status === 201 && response.body.isFirst === false, response.status + " " + JSON.stringify(response.body)); });
+%}
+
+### E3-19 학습 현황: user1 completed 1, 다시 풀어도 그대로
+GET {{host}}/api/meetings/{{meetingId}}/progress
+Authorization: Bearer {{t2}}
+
+> {%
+    client.log("E3-19 " + JSON.stringify(response.body));
+    client.test("E3-19 학습 현황", function () {
+        client.assert(response.body.me.completed === 0 && response.body.totalQuestions === 2, JSON.stringify(response.body.me));
+        var done = response.body.members.filter(function (m) { return m.completed === 1; });
+        client.assert(done.length === 1, JSON.stringify(response.body.members));
+    });
+%}

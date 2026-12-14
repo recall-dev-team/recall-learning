@@ -156,6 +156,12 @@ user ◀── study ◀── problemset ◀── learning ◀── meeting
 - 오늘 날짜와 현재 시각은 주입받은 `Clock`(Asia/Seoul)으로 구한다. `LocalDate.now()`, `LocalDateTime.now()`를 인자 없이 부르지 않는다. 시각은 한국 시간 `LocalDateTime`으로 저장한다.
 - 컨트롤러는 로그인 사용자를 `@AuthenticationPrincipal Long userId`로 받는다.
 
+### 프론트엔드
+
+- API는 `frontend/src/api/client.ts`의 `api`로만 호출한다. 토큰 붙이기, 만료 시 재발급, 오류 형식 변환을 이곳에서 한 번에 한다.
+- 오류는 기본으로 서버의 `message`를 보여 준다. 화면 동작이 달라질 때만 `code`로 분기하고, 코드를 프론트에 따로 목록으로 옮기지 않는다. 정본은 백엔드의 `GlobalErrorCode`와 도메인별 `*ErrorCode`다.
+- Access Token은 메모리에만 둔다. `localStorage`에 두지 않는다.
+
 ### 테스트
 
 - DB가 필요한 테스트는 `@Import(TestcontainersConfiguration.class)`로 MySQL 컨테이너를 쓴다.

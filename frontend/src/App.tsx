@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import { RequireAuth } from './auth/RequireAuth'
 import { Layout } from './components/Layout'
+import { AccountPage } from './pages/AccountPage'
 import { AttemptPage } from './pages/AttemptPage'
 import { DiscussionPage } from './pages/DiscussionPage'
 import { FirstAnswersPage } from './pages/FirstAnswersPage'
@@ -38,6 +39,7 @@ export default function App() {
               <Route path="problem-sets/new" element={<ProblemSetUploadPage />} />
               <Route path="problem-sets/:setId" element={<ProblemSetDetailPage />} />
               <Route path="study" element={<StudyPage />} />
+              <Route path="account" element={<AccountPage />} />
               <Route path="meeting" element={<MeetingPage />} />
               <Route path="meeting/new" element={<MeetingFormPage mode="create" />} />
               <Route path="meeting/edit" element={<MeetingFormPage mode="edit" />} />

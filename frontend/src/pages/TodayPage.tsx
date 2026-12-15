@@ -1,5 +1,6 @@
-import { useCallback, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { toApiError } from '@/api/errors'
 import { fetchTodayLearning, type TodayLearning } from '@/api/learning'
 import { useAuth } from '@/auth/authContext'
 import { PageHeader } from '@/components/PageHeader'
@@ -40,10 +41,11 @@ export function TodayPage() {
   return <Today studyName={me.study.name} />
 }
 
+/** 화면을 열 때 한 번 불러옵니다. 컴포넌트 밖 함수라 `useLoad`가 다시 불러오지 않습니다. */
+const loadToday = () => fetchTodayLearning()
+
 function Today({ studyName }: { studyName: string }) {
-  const [newLimit, setNewLimit] = useState<number>()
-  const load = useCallback(() => fetchTodayLearning(newLimit), [newLimit])
-  const { state, retry } = useLoad(load)
+  const { state, retry } = useLoad(loadToday)
 
   return (
     <section>
@@ -53,9 +55,7 @@ function Today({ studyName }: { studyName: string }) {
       />
       {state.kind === 'loading' && <Loading />}
       {state.kind === 'error' && <ErrorState error={state.error} onRetry={retry} />}
-      {state.kind === 'loaded' && (
-        <TodayLists initial={state.data} newLimit={newLimit} onMore={() => setNewLimit(MORE_NEW_LIMIT)} />
-      )}
+      {state.kind === 'loaded' && <TodayLists initial={state.data} />}
     </section>
   )
 }
@@ -83,14 +83,12 @@ function buildQueue(today: TodayLearning, doneIds: number[]): SolveTarget[] {
   return queue
 }
 
-interface TodayListsProps {
-  initial: TodayLearning
-  newLimit: number | undefined
-  onMore: () => void
-}
-
-function TodayLists({ initial, newLimit, onMore }: TodayListsProps) {
+function TodayLists({ initial }: { initial: TodayLearning }) {
   const [today, setToday] = useState(initial)
+  // `더 풀기`로 받아 온 새 문제 수. 이 뒤의 조회도 같은 개수로 받습니다.
+  const [newLimit, setNewLimit] = useState<number>()
+  const [moreBusy, setMoreBusy] = useState(false)
+  const [moreError, setMoreError] = useState<string | null>(null)
   const [doneIds, setDoneIds] = useState<number[]>([])
   // 카드의 문제는 `다음 문제`를 누를 때만 바뀝니다. 채점 뒤 목록이 바뀌어도 결과를 보던 카드가 사라지지 않게 하려는 것입니다.
   const [current, setCurrent] = useState<SolveTarget | null>(() => buildQueue(initial, [])[0] ?? null)
@@ -106,6 +104,26 @@ function TodayLists({ initial, newLimit, onMore }: TodayListsProps) {
     fetchTodayLearning(newLimit).then(setToday, () => {
       // 현황을 못 불러와도 채점 결과는 이미 저장됐습니다. 다음 문제를 누를 때 다시 불러옵니다.
     })
+  }
+  /**
+   * 오늘 권장량을 다 푼 뒤 새 문제를 더 받습니다. 화면을 다시 불러오지 않고 목록만 바꿔서, 카드에 쓰던 답이 남습니다.
+   * 카드가 비어 있을 때(오늘 할 일을 마친 뒤)만 새 문제로 카드를 채웁니다.
+   */
+  const handleMore = async () => {
+    setMoreBusy(true)
+    setMoreError(null)
+    try {
+      const fresh = await fetchTodayLearning(MORE_NEW_LIMIT)
+      setNewLimit(MORE_NEW_LIMIT)
+      setToday(fresh)
+      if (current === null) {
+        setCurrent(buildQueue(fresh, doneIds)[0] ?? null)
+      }
+    } catch (caught) {
+      setMoreError(toApiError(caught).message)
+    } finally {
+      setMoreBusy(false)
+    }
   }
   const handleNext = async () => {
     if (current === null) {
@@ -185,9 +203,14 @@ function TodayLists({ initial, newLimit, onMore }: TodayListsProps) {
             ) : newLearning.remaining > 0 ? (
               <Note>
                 <span>오늘 권장량을 다 풀었어요.</span>
-                <Button variant="outline" onClick={onMore}>
+                <Button variant="outline" disabled={moreBusy} onClick={() => void handleMore()}>
                   더 풀기
                 </Button>
+                {moreError && (
+                  <span role="alert" className="text-sm font-bold text-wrong">
+                    {moreError}
+                  </span>
+                )}
               </Note>
             ) : (
               <Note>이번 범위를 모두 풀었어요.</Note>

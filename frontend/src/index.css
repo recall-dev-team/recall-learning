@@ -112,6 +112,13 @@
     }
   body {
     @apply bg-background text-foreground;
+    /* 한글은 단어 중간에서 끊지 않고, 띄어쓰기 없이 긴 글은 넘치지 않게 끊습니다. */
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    }
+  /* 표는 좁은 화면에서 칸이 밀려나지 않게 단어 중간에서도 끊습니다. */
+  [data-slot='table-container'] {
+    word-break: normal;
     }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;

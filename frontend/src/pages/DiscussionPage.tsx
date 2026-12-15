@@ -18,6 +18,7 @@ import { toApiError } from '@/api/errors'
 import { fetchFirstAnswers } from '@/api/learning'
 import { fetchCurrentMeeting, type Meeting } from '@/api/meetings'
 import { useAuth } from '@/auth/authContext'
+import { FirstAnswersDialog } from '@/components/FirstAnswersDialog'
 import { PageHeader } from '@/components/PageHeader'
 import { RefreshControl } from '@/components/RefreshControl'
 import { StatusText } from '@/components/StatusText'
@@ -334,7 +335,7 @@ function CompleteButton({
   }
 
   return (
-    <div className="flex shrink-0 flex-col items-end gap-2">
+    <div className="flex flex-row-reverse flex-wrap items-center gap-2 sm:shrink-0 sm:flex-col sm:items-end">
       <AlertDialog>
         <AlertDialogTrigger asChild>
           <Button size="lg" disabled={blocker !== null || completing}>
@@ -459,6 +460,7 @@ function AgendaRow({
             </span>
             <Reasons reasons={snapshot.reasons} />
           </p>
+          <FirstAnswersDialog questionId={item.questionId} question={question} />
         </div>
         {editable && !editing && (
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>

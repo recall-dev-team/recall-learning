@@ -17,12 +17,12 @@ const MENU = [
 export function Layout() {
   return (
     <div className="min-h-svh">
-      <header className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+      <header className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-2 px-3 min-[400px]:px-4 sm:px-6">
         <Link to="/" className="flex shrink-0 items-center gap-2.5 text-xl font-extrabold tracking-tight">
           <img src="/logo.png" alt="" className="size-8 rounded-lg" />
           <span className="hidden sm:inline">recall</span>
         </Link>
-        <nav className="flex gap-1 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-10 max-sm:justify-around max-sm:border-t max-sm:bg-background max-sm:px-2 max-sm:pt-2 max-sm:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+        <nav className="flex min-[400px]:gap-1 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-10 max-sm:justify-around max-sm:border-t max-sm:bg-background max-sm:px-2 max-sm:pt-2 max-sm:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
           {MENU.map((item) => (
             <NavLink
               key={item.to}
@@ -30,7 +30,7 @@ export function Layout() {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  'rounded-full px-3 py-2 text-sm font-bold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground max-sm:flex max-sm:min-h-11 max-sm:min-w-14 max-sm:items-center max-sm:justify-center sm:px-4',
+                  'rounded-full px-2 py-2 min-[400px]:px-3 text-sm font-bold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground max-sm:flex max-sm:min-h-11 max-sm:min-w-14 max-sm:items-center max-sm:justify-center sm:px-4',
                   isActive && 'bg-accent text-accent-foreground hover:text-accent-foreground',
                 )
               }

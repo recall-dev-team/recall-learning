@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button'
 const timeFormat = new Intl.DateTimeFormat('ko-KR', {
   hour: '2-digit',
   minute: '2-digit',
-  second: '2-digit',
   hourCycle: 'h23',
   timeZone: 'Asia/Seoul',
 })

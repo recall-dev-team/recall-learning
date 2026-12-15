@@ -1,5 +1,4 @@
 import { useCallback } from 'react'
-import { Link } from 'react-router'
 import { toApiError } from '@/api/errors'
 import { fetchFirstAnswers } from '@/api/learning'
 import { FirstAnswerList } from '@/components/FirstAnswerList'
@@ -39,16 +38,9 @@ function Content({ questionId }: { questionId: number }) {
   }
   if (state.kind === 'error') {
     const apiError = toApiError(state.error)
-    // 자기 첫 풀이를 채점하기 전이면 다시 시도해도 같으므로 풀이 화면으로 가게 합니다.
+    // 자기 첫 풀이를 채점하기 전이면 다시 시도해도 같으므로 안내만 둡니다. 풀이 화면으로 옮기면 적던 토론 결과가 사라집니다.
     return apiError.code === 'OWN_GRADING_REQUIRED' ? (
-      <Empty
-        title={apiError.message}
-        action={
-          <Button asChild>
-            <Link to={`/questions/${questionId}`}>문제 풀러 가기</Link>
-          </Button>
-        }
-      />
+      <Empty title={apiError.message} />
     ) : (
       <ErrorState error={state.error} onRetry={retry} />
     )

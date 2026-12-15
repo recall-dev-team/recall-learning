@@ -113,7 +113,7 @@ function CurrentDiscussion({ studyId, isLeader }: { studyId: number; isLeader: b
             description="모임이 진행 중일 때 안건을 정하고 토론 결과를 남길 수 있어요."
             action={
               <Button asChild variant="outline">
-                <Link to="/meeting">모임으로</Link>
+                <Link to="/study">모임으로</Link>
               </Button>
             }
           />
@@ -268,7 +268,7 @@ function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: Dis
           description="다른 곳에서 모임을 완료했거나 새 모임이 시작됐어요."
           action={
             <Button asChild variant="outline">
-              <Link to="/meeting">모임으로</Link>
+              <Link to="/study">모임으로</Link>
             </Button>
           }
         />
@@ -281,6 +281,7 @@ function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: Dis
             questionText={questionText}
             editable={editable}
             onResultSaved={applyResult}
+            onAgendaChanged={applyAgenda}
           />
           <SelectSection
             meetingId={meetingId}
@@ -396,12 +397,14 @@ function AgendaSection({
   questionText,
   editable,
   onResultSaved,
+  onAgendaChanged,
 }: {
   meetingId: number
   agenda: AgendaItem[]
   questionText: (questionId: number) => string
   editable: boolean
   onResultSaved: (saved: AgendaResult) => void
+  onAgendaChanged: (agenda: AgendaItem[]) => void
 }) {
   return (
     <section>
@@ -412,7 +415,7 @@ function AgendaSection({
       {agenda.length === 0 ? (
         <Empty
           title="아직 안건이 없어요"
-          description={editable ? '아래 토론 후보에서 골라 안건을 확정하세요.' : '스터디장이 안건을 확정하면 여기에 보여요.'}
+          description={editable ? '아래 안건 고르기에서 체크해 확정해 주세요.' : '스터디장이 안건을 확정하면 여기에 보여요.'}
         />
       ) : (
         <ol className="mt-3 divide-y border-y">
@@ -424,6 +427,16 @@ function AgendaSection({
               question={questionText(item.questionId)}
               editable={editable}
               onSaved={onResultSaved}
+              // 마지막 안건은 빼지 않습니다. 빼면 안건이 없어 완료할 수 없고, 다시 고르는 건 아래 안건 고르기에서 합니다.
+              onSkip={
+                agenda.length > 1
+                  ? () =>
+                      confirmAgenda(
+                        meetingId,
+                        agenda.map((other) => other.questionId).filter((id) => id !== item.questionId),
+                      ).then(onAgendaChanged)
+                  : undefined
+              }
             />
           ))}
         </ol>
@@ -432,25 +445,54 @@ function AgendaSection({
   )
 }
 
+/**
+ * 결론 없이 토론한 안건에 남기는 결론. 서버는 빈 결론을 받지 않으므로(docs/API_SPEC.md) 뜻이 있는 문구를 넣어 저장합니다.
+ * 결과가 있으므로 완료할 때 공동 복습이 당겨집니다.
+ */
+const NO_CONCLUSION = '별도 결론 없이 토론함'
+
+/**
+ * 안건 한 줄. 결과가 없는 안건은 결과를 적는 것 말고도 두 가지로 바로 넘길 수 있습니다.
+ * - 결론 없음: 토론은 했지만 정리할 결론이 없을 때. 정해 둔 결론으로 결과를 저장합니다. 결과가 없던 안건이라 O 기준은 그대로입니다.
+ * - 토론 못 함: 시간이 없어 다루지 못했을 때. 이 문제만 빼고 안건을 다시 확정합니다(docs/DOMAIN_RULES.md "토론과 모임 완료").
+ */
 function AgendaRow({
   meetingId,
   item,
   question,
   editable,
   onSaved,
+  onSkip,
 }: {
   meetingId: number
   item: AgendaItem
   question: string
   editable: boolean
   onSaved: (saved: AgendaResult) => void
+  /** 이 안건을 빼고 다시 확정합니다. 마지막 안건이면 없습니다. */
+  onSkip?: () => Promise<void>
 }) {
   const [editing, setEditing] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const { snapshot, result } = item
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await action()
+    } catch (actionError) {
+      setError(toApiError(actionError).message)
+      setBusy(false)
+    }
+  }
+  const saveNoConclusion = () => run(async () => onSaved(await saveAgendaResult(meetingId, item.questionId, { conclusion: NO_CONCLUSION })))
 
   return (
     <li className="flex flex-col gap-3 py-5">
-      <div className="flex items-start justify-between gap-4">
+      {/* 좁은 화면에서는 버튼 묶음을 문제 아래로 내려 문제 글이 좁아지지 않게 합니다. */}
+      <div className="flex items-start justify-between gap-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-2">
         <div>
           <p className="font-semibold break-words whitespace-pre-wrap">{question}</p>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground tabular-nums">
@@ -463,11 +505,48 @@ function AgendaRow({
           <FirstAnswersDialog questionId={item.questionId} question={question} />
         </div>
         {editable && !editing && (
-          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-            {result ? '결과 수정' : '결과 적기'}
-          </Button>
+          // 결과를 남기는 세 가지 방법을 한자리에 둡니다. 결과 적기가 기본이고, 나머지 둘은 결론이 없거나 다루지 못했을 때 씁니다.
+          <div className="flex shrink-0 flex-col items-end gap-1 max-sm:flex-row max-sm:flex-wrap max-sm:justify-end">
+            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+              {result ? '결과 수정' : '결과 적기'}
+            </Button>
+            {!result && (
+              <div className="flex items-center">
+                <Button variant="ghost" size="sm" className="text-muted-foreground" disabled={busy} onClick={() => void saveNoConclusion()}>
+                  결론 없음
+                </Button>
+                {onSkip && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="ghost" size="sm" className="text-muted-foreground" disabled={busy}>
+                        토론 못 함
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>이 문제를 안건에서 뺄까요?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          토론하지 못한 문제는 안건에서 빼고 완료해요. 빼면 이 문제는 공동 복습일이 당겨지지 않아요. 남은 안건 중 결과가
+                          없는 것은 통계를 지금 숫자로 새로 저장해요.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>취소</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => void run(onSkip)}>안건에서 빼기</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+              </div>
+            )}
+          </div>
         )}
       </div>
+      {error && (
+        <p role="alert" className="text-sm font-semibold text-wrong">
+          {error}
+        </p>
+      )}
       {editing ? (
         <ResultForm
           meetingId={meetingId}
@@ -614,8 +693,8 @@ function ResultForm({
 }
 
 /**
- * 토론 후보와 범위 전체 통계. 스터디장은 체크해 안건을 확정합니다. 기본은 후보에서 고르고, 범위 전체를 펼치면 후보가 아닌
- * 범위 문제도 고를 수 있습니다(후보가 아니어도 범위 문제면 안건이 될 수 있음). O 기준을 바꾼 안건은 서버가 빼지 못하게 하므로
+ * 범위 문제의 첫 풀이 통계를 표 하나로 보여 줍니다. 토론 후보를 사유와 함께 위에 두고, 후보가 아닌 문제는 접어 둡니다.
+ * 스터디장은 여기서 체크해 안건을 확정합니다. 후보가 아니어도 범위 문제면 안건이 될 수 있습니다. O 기준을 바꾼 안건은 서버가 빼지 못하게 하므로
  * 화면에서도 체크 해제를 막습니다.
  */
 function SelectSection({
@@ -632,11 +711,15 @@ function SelectSection({
   const { stats, candidates, agenda } = data
   const [edited, setEdited] = useState<Set<number> | null>(null)
   const [showAll, setShowAll] = useState(false)
+  const [touched, setTouched] = useState<Set<number>>(() => new Set())
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const locked = new Set(agenda.filter((item) => item.result?.criterionChanged).map((item) => item.questionId))
   const selected = new Set([...(edited ?? agenda.map((item) => item.questionId)), ...locked])
+  const hasAgenda = agenda.length > 0
+  // 같은 선택으로 다시 확정해도 결과가 없는 안건의 통계를 새로 저장하므로 버튼은 끄지 않습니다(docs/DOMAIN_RULES.md "토론과 모임 완료").
+  const unchanged = hasAgenda && selected.size === agenda.length && agenda.every((item) => selected.has(item.questionId))
 
   const toggle = (questionId: number, checked: boolean) => {
     if (locked.has(questionId)) {
@@ -649,6 +732,7 @@ function SelectSection({
       next.delete(questionId)
     }
     setEdited(next)
+    setTouched((prev) => new Set(prev).add(questionId))
   }
 
   const confirm = async () => {
@@ -670,39 +754,55 @@ function SelectSection({
   }
 
   const selection = editable ? { selected, locked, onToggle: toggle } : undefined
+  // 후보(후보 순서)를 위에, 나머지 범위 문제(범위 순서)를 아래에 둡니다.
+  const candidateIds = new Set(candidates.map((candidate) => candidate.questionId))
+  const others = stats.filter((stat) => !candidateIds.has(stat.questionId))
+  // 후보가 아닌 문제는 접어 두되, 확정된 안건과 한 번이라도 체크를 바꾼 문제는 접어도 보이게 합니다.
+  // 체크를 풀자마자 줄이 사라지지 않게 하려는 것입니다. 후보가 없으면 처음부터 모두 보여 줍니다.
+  const expanded = showAll || candidates.length === 0
+  const keptIds = new Set([...agenda.map((item) => item.questionId), ...touched])
+  const visibleOthers = expanded ? others : others.filter((stat) => keptIds.has(stat.questionId))
+  const hiddenCount = others.length - visibleOthers.length
+  const rows = [...candidates, ...visibleOthers]
+
   return (
-    <section className="flex flex-col gap-10">
+    <section className="flex flex-col gap-4">
       <div>
-        <h2 className="text-xl font-extrabold">토론 후보</h2>
+        <h2 className="text-xl font-extrabold">{editable ? '안건 고르기' : '범위 문제 첫 풀이 통계'}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {editable ? '체크한 문제로 안건을 확정해요. ' : ''}첫 풀이 인원이 참여자의 절반 이상이면서 2명 이상인 문제예요.
+          {editable ? '체크한 문제로 안건을 확정해요. ' : ''}
+          토론 후보(첫 풀이 인원이 참여자의 절반 이상이면서 2명 이상인 문제)를 사유와 함께 위에 두었어요.
+          {editable ? ' 후보가 아닌 문제도 고를 수 있어요.' : ''}
         </p>
-        {candidates.length === 0 ? (
-          <Empty
-            title="토론 후보가 없어요"
-            description={editable ? '범위 전체에서 안건을 고를 수 있어요.' : '구성원이 첫 풀이를 채점하면 후보가 생겨요.'}
-          />
-        ) : (
-          <QuestionTable rows={candidates} showReasons selection={selection} />
+        {candidates.length === 0 && (
+          <p className="mt-2 text-sm font-semibold text-muted-foreground">아직 토론 후보가 없어요. 구성원이 첫 풀이를 채점하면 생겨요.</p>
         )}
-      </div>
-      <div>
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-xl font-extrabold">범위 전체 첫 풀이 통계</h2>
-          <Button variant="ghost" size="sm" onClick={() => setShowAll((open) => !open)}>
-            {showAll ? '접기' : editable ? `범위 전체에서 고르기 (${stats.length}문제)` : `펼치기 (${stats.length}문제)`}
-          </Button>
-        </div>
-        {showAll && <QuestionTable rows={stats} showOx selection={selection} />}
+        <QuestionTable rows={rows} selection={selection} />
+        {candidates.length > 0 && (showAll ? others.length > 0 : hiddenCount > 0) && (
+          <div className="mt-2 flex justify-center">
+            <Button variant="ghost" size="sm" onClick={() => setShowAll((open) => !open)} aria-expanded={showAll}>
+              {showAll ? '후보가 아닌 문제 접기' : `후보가 아닌 범위 문제 ${hiddenCount}개 더 보기`}
+            </Button>
+          </div>
+        )}
       </div>
       {editable && (
         <div className="flex flex-col items-end gap-2 border-t pt-4">
           <div className="flex items-center gap-3">
             <span className="text-sm font-bold text-muted-foreground tabular-nums">{selected.size}개 선택</span>
-            <Button onClick={() => void confirm()} disabled={selected.size === 0 || confirming}>
-              {confirming ? '확정하는 중...' : '안건 확정'}
+            <Button
+              variant={unchanged ? 'outline' : 'default'}
+              onClick={() => void confirm()}
+              disabled={selected.size === 0 || confirming}
+            >
+              {confirming ? '확정하는 중...' : hasAgenda ? '안건 다시 확정' : '안건 확정'}
             </Button>
           </div>
+          {unchanged && (
+            <p className="text-right text-sm text-muted-foreground">
+              선택을 그대로 다시 확정하면 결과가 없는 안건의 통계를 지금 숫자로 새로 저장해요.
+            </p>
+          )}
           {error && (
             <p role="alert" className="text-sm font-semibold text-wrong">
               {error}
@@ -720,17 +820,7 @@ interface Selection {
   onToggle: (questionId: number, checked: boolean) => void
 }
 
-function QuestionTable({
-  rows,
-  showReasons = false,
-  showOx = false,
-  selection,
-}: {
-  rows: (QuestionStat & { reasons?: CandidateReason[] })[]
-  showReasons?: boolean
-  showOx?: boolean
-  selection?: Selection
-}) {
+function QuestionTable({ rows, selection }: { rows: (QuestionStat & { reasons?: CandidateReason[] })[]; selection?: Selection }) {
   return (
     <Table className="mt-2 text-base">
       <TableHeader>
@@ -738,26 +828,26 @@ function QuestionTable({
           {selection && <TableHead className="w-10" aria-label="안건 선택" />}
           <TableHead>문제</TableHead>
           <TableHead className="w-20 text-right">첫 풀이</TableHead>
-          {showOx && <TableHead className="hidden w-20 text-right sm:table-cell">O / X</TableHead>}
+          <TableHead className="hidden w-20 text-right sm:table-cell">O / X</TableHead>
           <TableHead className="w-20 text-right">정답률</TableHead>
           <TableHead className="hidden w-20 text-right sm:table-cell">확신 오답</TableHead>
-          {showReasons && <TableHead className="w-28 text-right">사유</TableHead>}
+          <TableHead className="hidden w-28 text-right sm:table-cell">후보 사유</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {rows.map((row) => {
-          const checkboxId = `select-${showOx ? 'all' : 'candidate'}-${row.questionId}`
+          const checkboxId = `select-${row.questionId}`
           const locked = selection?.locked.has(row.questionId) ?? false
           return (
             <TableRow key={row.questionId} className="h-14">
               {selection && (
-                <TableCell className="align-top">
+                <TableCell>
                   <Checkbox
                     id={checkboxId}
                     checked={selection.selected.has(row.questionId)}
                     disabled={locked}
                     onCheckedChange={(checked) => selection.onToggle(row.questionId, checked === true)}
-                    className="mt-1"
+                    className="align-middle"
                   />
                 </TableCell>
               )}
@@ -769,6 +859,12 @@ function QuestionTable({
                 ) : (
                   <span className="font-semibold break-words">{row.question}</span>
                 )}
+                {/* 좁은 화면에서는 후보 사유 칸을 숨기고 문제 아래에 붙여 문제 칸이 좁아지지 않게 합니다. */}
+                {row.reasons && (
+                  <span className="mt-1 flex sm:hidden">
+                    <Reasons reasons={row.reasons} candidate />
+                  </span>
+                )}
                 {locked && (
                   <p className="mt-1 text-sm text-muted-foreground">
                     O 기준을 바꾼 안건이라 뺄 수 없어요. 결과에서 처음 기준으로 되돌리면 뺄 수 있어요.
@@ -776,18 +872,14 @@ function QuestionTable({
                 )}
               </TableCell>
               <TableCell className="text-right tabular-nums">{row.firstAttempts}명</TableCell>
-              {showOx && (
-                <TableCell className="hidden text-right tabular-nums sm:table-cell">
-                  {row.oCount} / {row.xCount}
-                </TableCell>
-              )}
+              <TableCell className="hidden text-right tabular-nums sm:table-cell">
+                {row.oCount} / {row.xCount}
+              </TableCell>
               <TableCell className="text-right tabular-nums">{rateText(row.firstAttempts, row.correctRate)}</TableCell>
               <TableCell className="hidden text-right tabular-nums sm:table-cell">{row.confidentWrong}명</TableCell>
-              {showReasons && (
-                <TableCell className="text-right">
-                  <Reasons reasons={row.reasons ?? []} />
-                </TableCell>
-              )}
+              <TableCell className="hidden text-right sm:table-cell">
+                {row.reasons && <Reasons reasons={row.reasons} candidate />}
+              </TableCell>
             </TableRow>
           )
         })}
@@ -796,9 +888,14 @@ function QuestionTable({
   )
 }
 
-function Reasons({ reasons }: { reasons: CandidateReason[] }) {
+/**
+ * 후보 사유. `candidate`이면 후보 목록의 줄이라, 사유 없이 첫 풀이 인원만 채운 후보를 "후보"로 표시해 후보가 아닌 문제와 구분합니다.
+ * 안건의 저장된 통계는 후보가 아니었던 문제도 사유가 비어 있으므로 이 표시를 쓰지 않습니다.
+ */
+function Reasons({ reasons, candidate = false }: { reasons: CandidateReason[]; candidate?: boolean }) {
   return (
     <span className="inline-flex flex-wrap justify-end gap-x-2">
+      {candidate && reasons.length === 0 && <StatusText tone="muted">후보</StatusText>}
       {reasons.map((reason) => (
         <StatusText key={reason} tone={REASONS[reason].tone}>
           {REASONS[reason].label}

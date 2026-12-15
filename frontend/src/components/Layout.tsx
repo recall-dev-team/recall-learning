@@ -1,13 +1,15 @@
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { cn } from '@/lib/utils'
 
-/** 메뉴. 화면을 추가하면 여기에 한 줄을 더합니다. */
-const MENU = [
-  { to: '/', label: '오늘', end: true },
-  { to: '/problem-sets', label: '문제집', end: false },
-  { to: '/study', label: '스터디', end: false },
-  { to: '/meeting', label: '모임', end: false },
-  { to: '/account', label: '계정', end: false },
+/**
+ * 메뉴. 화면을 추가하면 여기에 한 줄을 더합니다. `also`는 그 메뉴를 켜 둘 다른 경로의 앞부분입니다.
+ * 모임 화면(만들기·수정·토론)은 스터디 탭에서 들어가므로 스터디를 켭니다.
+ */
+const MENU: { to: string; label: string; end: boolean; also: string[] }[] = [
+  { to: '/', label: '오늘', end: true, also: [] },
+  { to: '/problem-sets', label: '문제집', end: false, also: [] },
+  { to: '/study', label: '스터디', end: false, also: ['/meeting'] },
+  { to: '/account', label: '계정', end: false, also: [] },
 ]
 
 /**
@@ -15,6 +17,7 @@ const MENU = [
  * 메뉴는 좁은 화면에서는 아래에 고정하고, 넓은 화면에서는 머리글 오른쪽에 둡니다.
  */
 export function Layout() {
+  const { pathname } = useLocation()
   return (
     <div className="min-h-svh">
       <header className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-2 px-3 min-[400px]:px-4 sm:px-6">
@@ -31,7 +34,8 @@ export function Layout() {
               className={({ isActive }) =>
                 cn(
                   'rounded-full px-2 py-2 min-[400px]:px-3 text-sm font-bold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground max-sm:flex max-sm:min-h-11 max-sm:min-w-14 max-sm:items-center max-sm:justify-center sm:px-4',
-                  isActive && 'bg-accent text-accent-foreground hover:text-accent-foreground',
+                  (isActive || item.also.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) &&
+                    'bg-accent text-accent-foreground hover:text-accent-foreground',
                 )
               }
             >

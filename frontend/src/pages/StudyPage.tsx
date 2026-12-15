@@ -1,17 +1,19 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { toApiError } from '@/api/errors'
-import { createStudy, fetchStudy, joinStudy, type StudyDetail } from '@/api/studies'
+import { createStudy, fetchStudy, joinStudy } from '@/api/studies'
 import { useAuth } from '@/auth/authContext'
 import { PageHeader } from '@/components/PageHeader'
-import { StatusText } from '@/components/StatusText'
 import { Empty, ErrorState, Loading } from '@/components/StatusView'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useLoad } from '@/lib/useLoad'
+import { MeetingSection } from '@/pages/MeetingPage'
 
-/** 스터디. 없으면 만들기·초대 코드로 가입, 있으면 구성원과(스터디장에게만) 초대 코드를 보여 줍니다. */
+/**
+ * 스터디 탭. 없으면 만들기·초대 코드로 가입, 있으면 지금 모임과 구성원, (스터디장에게만) 초대 코드를 보여 줍니다.
+ * 1인 1스터디라 스터디 정보는 자주 보지 않으므로 모임과 한 화면에 둡니다.
+ */
 export function StudyPage() {
   const { me } = useAuth()
 
@@ -23,7 +25,7 @@ export function StudyPage() {
       </section>
     )
   }
-  return <Study studyId={me.study.id} studyName={me.study.name} />
+  return <Study studyId={me.study.id} studyName={me.study.name} isLeader={me.study.role === 'LEADER'} />
 }
 
 type FormKind = 'create' | 'join'
@@ -127,7 +129,8 @@ function StudyForm({ id, label, placeholder, maxLength, submitLabel, pendingLabe
   )
 }
 
-function Study({ studyId, studyName }: { studyId: number; studyName: string }) {
+/** 스터디가 있을 때. 지금 모임을 위에, 초대 코드를 아래에 둡니다. 스터디장에게만 초대 코드가 옵니다. */
+function Study({ studyId, studyName, isLeader }: { studyId: number; studyName: string; isLeader: boolean }) {
   const load = useCallback(() => fetchStudy(studyId), [studyId])
   const { state, retry } = useLoad(load)
 
@@ -136,44 +139,15 @@ function Study({ studyId, studyName }: { studyId: number; studyName: string }) {
       <PageHeader eyebrow="스터디" title={state.kind === 'loaded' ? state.data.name : studyName} />
       {state.kind === 'loading' && <Loading />}
       {state.kind === 'error' && <ErrorState error={state.error} onRetry={retry} />}
-      {state.kind === 'loaded' && <StudyInfo study={state.data} />}
-    </section>
-  )
-}
-
-function StudyInfo({ study }: { study: StudyDetail }) {
-  return (
-    <div className="flex flex-col gap-10 pt-8">
-      {study.inviteCode !== null && <InviteCode code={study.inviteCode} />}
-      <section>
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-xl font-extrabold">구성원</h2>
-          <p className="text-sm font-bold text-muted-foreground tabular-nums">{study.members.length}명</p>
+      {state.kind === 'loaded' && (
+        <div className="flex flex-col gap-10 pt-8">
+          {/* 혼자인 스터디는 구성원을 부르는 게 먼저라 초대 코드를 위에 둡니다. */}
+          {state.data.members.length === 1 && state.data.inviteCode !== null && <InviteCode code={state.data.inviteCode} />}
+          <MeetingSection studyId={studyId} isLeader={isLeader} members={state.data.members} />
+          {state.data.members.length > 1 && state.data.inviteCode !== null && <InviteCode code={state.data.inviteCode} />}
         </div>
-        <Table className="mt-3 text-base">
-          <TableHeader>
-            <TableRow>
-              <TableHead>이름</TableHead>
-              <TableHead className="w-24 text-right">역할</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {study.members.map((member, index) => (
-              <TableRow key={`${member.nickname}-${index}`} className="h-14">
-                <TableCell className="font-semibold">{member.nickname}</TableCell>
-                <TableCell className="text-right">
-                  {member.role === 'LEADER' ? (
-                    <StatusText tone="brand">스터디장</StatusText>
-                  ) : (
-                    <StatusText tone="muted">구성원</StatusText>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </section>
-    </div>
+      )}
+    </section>
   )
 }
 

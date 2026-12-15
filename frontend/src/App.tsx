@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import { RequireAuth } from './auth/RequireAuth'
 import { Layout } from './components/Layout'
@@ -9,7 +9,6 @@ import { FirstAnswersPage } from './pages/FirstAnswersPage'
 import { LoginPage } from './pages/LoginPage'
 import { LoginSuccessPage } from './pages/LoginSuccessPage'
 import { MeetingFormPage } from './pages/MeetingFormPage'
-import { MeetingPage } from './pages/MeetingPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProblemSetDetailPage } from './pages/ProblemSetDetailPage'
 import { ProblemSetUploadPage } from './pages/ProblemSetUploadPage'
@@ -40,7 +39,7 @@ export default function App() {
               <Route path="problem-sets/:setId" element={<ProblemSetDetailPage />} />
               <Route path="study" element={<StudyPage />} />
               <Route path="account" element={<AccountPage />} />
-              <Route path="meeting" element={<MeetingPage />} />
+              <Route path="meeting" element={<Navigate to="/study" replace />} />
               <Route path="meeting/new" element={<MeetingFormPage mode="create" />} />
               <Route path="meeting/edit" element={<MeetingFormPage mode="edit" />} />
               <Route path="meeting/discussion" element={<DiscussionPage />} />

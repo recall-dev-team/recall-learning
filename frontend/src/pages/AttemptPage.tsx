@@ -96,11 +96,11 @@ function Grading({ attempt, question, onStale }: GradingProps) {
         <div className="flex flex-col gap-3 border-t pt-6">
           <p className="font-bold">O 기준을 만족했나요? 채점은 한 번만 할 수 있어요.</p>
           <div className="grid grid-cols-2 gap-3">
-            <Button variant="outline" size="lg" className="text-correct" disabled={grading} onClick={() => void handleGrade('O')}>
-              O 맞았어요
-            </Button>
             <Button variant="outline" size="lg" className="text-wrong" disabled={grading} onClick={() => void handleGrade('X')}>
               X 틀렸어요
+            </Button>
+            <Button variant="outline" size="lg" className="text-correct" disabled={grading} onClick={() => void handleGrade('O')}>
+              O 맞았어요
             </Button>
           </div>
           {error && (

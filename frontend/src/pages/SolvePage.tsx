@@ -12,9 +12,10 @@ import { useLoad } from '@/lib/useLoad'
 /** 답안 최대 길이 (docs/DOMAIN_RULES.md "개인 학습"). */
 const ANSWER_MAX_LENGTH = 1000
 
+/** 오른손 엄지가 닿기 쉽게 '확신해요'를 오른쪽에 둡니다. */
 const CONFIDENCE_OPTIONS: { value: Confidence; label: string }[] = [
-  { value: 'CONFIDENT', label: '확신해요' },
   { value: 'UNSURE', label: '애매해요' },
+  { value: 'CONFIDENT', label: '확신해요' },
 ]
 
 /** 풀이 화면: 문제를 보고 답과 확신도를 냅니다. 정답 확인과 채점은 AttemptPage에서 합니다. */

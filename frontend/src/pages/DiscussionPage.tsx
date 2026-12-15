@@ -714,6 +714,18 @@ function SelectSection({
   const [touched, setTouched] = useState<Set<number>>(() => new Set())
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [seenAgenda, setSeenAgenda] = useState(agenda)
+
+  // 안건이 이 표 밖에서 바뀌면(위 안건의 `토론 못 함`) 빠진 문제를 고르던 선택에서도 뺍니다.
+  // 그대로 두면 다시 확정할 때 뺀 문제가 되살아납니다. 결과만 바뀐 경우에는 선택을 건드리지 않습니다.
+  if (seenAgenda !== agenda) {
+    setSeenAgenda(agenda)
+    const now = new Set(agenda.map((item) => item.questionId))
+    const removed = seenAgenda.map((item) => item.questionId).filter((id) => !now.has(id))
+    if (edited && removed.length > 0) {
+      setEdited(new Set([...edited].filter((id) => !removed.includes(id))))
+    }
+  }
 
   const locked = new Set(agenda.filter((item) => item.result?.criterionChanged).map((item) => item.questionId))
   const selected = new Set([...(edited ?? agenda.map((item) => item.questionId)), ...locked])

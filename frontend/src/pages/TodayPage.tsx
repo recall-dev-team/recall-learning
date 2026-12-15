@@ -218,7 +218,12 @@ function TodayLists({ initial }: { initial: TodayLearning }) {
           </Block>
         ) : (
           <Block title="새 학습">
-            <Note>진행 중인 모임이 없어요.</Note>
+            <Note>
+              <span>진행 중인 모임이 없어요.</span>
+              <Button asChild variant="outline">
+                <Link to="/meeting">모임 보기</Link>
+              </Button>
+            </Note>
           </Block>
         )}
 
@@ -296,7 +301,12 @@ function Summary({ today }: { today: TodayLearning }) {
           <p className="mt-2 text-sm text-muted-foreground">남은 문제 {newLearning.remaining}개</p>
         </>
       ) : (
-        <p className="font-bold">진행 중인 모임이 없어요.</p>
+        <div className="flex flex-col items-start gap-2">
+          <p className="font-bold">진행 중인 모임이 없어요.</p>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/meeting">모임 보기</Link>
+          </Button>
+        </div>
       )}
       <dl className="mt-3 flex gap-6">
         <div>

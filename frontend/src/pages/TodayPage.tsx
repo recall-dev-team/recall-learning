@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useReducer, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { toApiError } from '@/api/errors'
 import { fetchTodayLearning, type TodayLearning } from '@/api/learning'
@@ -83,15 +83,51 @@ function buildQueue(today: TodayLearning, doneIds: number[]): SolveTarget[] {
   return queue
 }
 
+interface ListsState {
+  today: TodayLearning
+  /** 이 화면에서 마친 문제. */
+  doneIds: number[]
+  /** 카드의 문제. `다음 문제`를 누를 때만 다른 문제로 바뀌고, 비어 있으면 목록의 첫 문제로 채웁니다. */
+  current: SolveTarget | null
+}
+
+type ListsAction =
+  /** 오늘의 학습을 새로 받았습니다. 목록만 바꾸고, 카드는 비어 있을 때만 채웁니다. */
+  | { type: 'loaded'; today: TodayLearning }
+  /** `다음 문제`. 새로 받은 목록이 없으면(더 나중에 보낸 조회가 있으면) 지금 목록에서 고릅니다. */
+  | { type: 'next'; today: TodayLearning | null }
+
+/**
+ * 목록, 마친 문제, 카드를 한곳에서 바꿉니다.
+ * 조회 응답이 보낸 순서와 다르게 도착해도, 응답을 받은 시점의 상태로 카드를 정하려는 것입니다.
+ */
+function listsReducer(state: ListsState, action: ListsAction): ListsState {
+  if (action.type === 'loaded') {
+    return {
+      ...state,
+      today: action.today,
+      current: state.current ?? buildQueue(action.today, state.doneIds)[0] ?? null,
+    }
+  }
+  if (state.current === null) {
+    return state
+  }
+  const today = action.today ?? state.today
+  const doneIds = [...state.doneIds, state.current.questionId]
+  return { today, doneIds, current: buildQueue(today, doneIds)[0] ?? null }
+}
+
 function TodayLists({ initial }: { initial: TodayLearning }) {
-  const [today, setToday] = useState(initial)
-  // `더 풀기`로 받아 온 새 문제 수. 이 뒤의 조회도 같은 개수로 받습니다.
+  const [{ today, doneIds, current }, dispatch] = useReducer(listsReducer, initial, (first) => ({
+    today: first,
+    doneIds: [],
+    current: buildQueue(first, [])[0] ?? null,
+  }))
+  // `더 풀기`를 누른 뒤의 새 문제 수. 이 뒤의 조회도 같은 개수로 받습니다.
   const [newLimit, setNewLimit] = useState<number>()
   const [moreBusy, setMoreBusy] = useState(false)
   const [moreError, setMoreError] = useState<string | null>(null)
-  const [doneIds, setDoneIds] = useState<number[]>([])
-  // 카드의 문제는 `다음 문제`를 누를 때만 바뀝니다. 채점 뒤 목록이 바뀌어도 결과를 보던 카드가 사라지지 않게 하려는 것입니다.
-  const [current, setCurrent] = useState<SolveTarget | null>(() => buildQueue(initial, [])[0] ?? null)
+  const lastRequest = useRef(0)
   const { meeting, newLearning, carryOver, review, unfinishedAttempts } = today
 
   const queue = buildQueue(today, doneIds)
@@ -100,40 +136,49 @@ function TodayLists({ initial }: { initial: TodayLearning }) {
   const hasNext = queue.some((item) => item.questionId !== current?.questionId)
   const isOther = (questionId: number) => questionId !== current?.questionId && !doneIds.includes(questionId)
 
+  /** 오늘의 학습을 받습니다. 그사이 더 나중에 보낸 조회가 있으면 이 응답은 버리고 `null`을 돌려줍니다. */
+  const fetchLatest = async (limit: number | undefined) => {
+    lastRequest.current += 1
+    const request = lastRequest.current
+    const fresh = await fetchTodayLearning(limit)
+    return request === lastRequest.current ? fresh : null
+  }
+
   const handleGraded = () => {
-    fetchTodayLearning(newLimit).then(setToday, () => {
-      // 현황을 못 불러와도 채점 결과는 이미 저장됐습니다. 다음 문제를 누를 때 다시 불러옵니다.
-    })
+    fetchLatest(newLimit).then(
+      (fresh) => {
+        if (fresh) {
+          dispatch({ type: 'loaded', today: fresh })
+        }
+      },
+      () => {
+        // 현황을 못 불러와도 채점 결과는 이미 저장됐습니다. 다음 문제를 누를 때 다시 불러옵니다.
+      },
+    )
   }
   /**
    * 오늘 권장량을 다 푼 뒤 새 문제를 더 받습니다. 화면을 다시 불러오지 않고 목록만 바꿔서, 카드에 쓰던 답이 남습니다.
-   * 카드가 비어 있을 때(오늘 할 일을 마친 뒤)만 새 문제로 카드를 채웁니다.
+   * 누르는 즉시 받는 개수를 늘려서, 응답을 기다리는 동안 보낸 다른 조회도 같은 개수로 받습니다.
    */
   const handleMore = async () => {
+    const previousLimit = newLimit
+    setNewLimit(MORE_NEW_LIMIT)
     setMoreBusy(true)
     setMoreError(null)
     try {
-      const fresh = await fetchTodayLearning(MORE_NEW_LIMIT)
-      setNewLimit(MORE_NEW_LIMIT)
-      setToday(fresh)
-      if (current === null) {
-        setCurrent(buildQueue(fresh, doneIds)[0] ?? null)
+      const fresh = await fetchLatest(MORE_NEW_LIMIT)
+      if (fresh) {
+        dispatch({ type: 'loaded', today: fresh })
       }
     } catch (caught) {
+      setNewLimit(previousLimit)
       setMoreError(toApiError(caught).message)
     } finally {
       setMoreBusy(false)
     }
   }
   const handleNext = async () => {
-    if (current === null) {
-      return
-    }
-    const fresh = await fetchTodayLearning(newLimit)
-    const nextDone = [...doneIds, current.questionId]
-    setToday(fresh)
-    setDoneIds(nextDone)
-    setCurrent(buildQueue(fresh, nextDone)[0] ?? null)
+    dispatch({ type: 'next', today: await fetchLatest(newLimit) })
   }
 
   const nextUnfinished = unfinishedAttempts.filter((item) => isOther(item.questionId))

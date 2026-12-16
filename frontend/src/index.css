@@ -289,7 +289,7 @@
 }
 
 @utility question-bubble {
-  @apply flex items-start gap-2 fill-mint py-3 text-[19px] leading-snug font-[750] text-foreground sm:gap-3 sm:py-5;
+  @apply flex items-start gap-2 fill-mint py-3 text-[19px] leading-snug font-bold text-foreground sm:gap-3 sm:py-5;
 }
 
 @utility input-bubble {

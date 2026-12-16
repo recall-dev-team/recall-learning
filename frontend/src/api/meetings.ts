@@ -64,14 +64,14 @@ export async function fetchRangeQuestionIds(meetingId: number): Promise<number[]
 
 /**
  * 진행 중인 모임의 범위 문제 id. 문제집 화면에서 이번 범위 문제를 강조하려는 것입니다. 모임이 없으면 빈 집합입니다.
- * 강조는 덧붙이는 정보라, 불러오지 못해도 화면이 멈추지 않게 빈 집합으로 둡니다.
+ * 강조는 덧붙이는 정보라 불러오지 못해도 던지지 않고 null을 줍니다. 모임이 없는 것(빈 집합)과 구분하려는 것입니다.
  */
-export async function fetchCurrentRangeQuestionIds(studyId: number): Promise<Set<number>> {
+export async function fetchCurrentRangeQuestionIds(studyId: number): Promise<Set<number> | null> {
   try {
     const meeting = await fetchCurrentMeeting(studyId)
     return new Set(meeting ? await fetchRangeQuestionIds(meeting.id) : [])
   } catch {
-    return new Set()
+    return null
   }
 }
 

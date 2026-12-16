@@ -34,11 +34,17 @@ interface QuestionRanges {
   past: Set<number>
 }
 
+const NO_RANGES: QuestionRanges = { current: new Set(), past: new Set() }
+
 async function fetchQuestionRanges(studyId: number, problemSet: ProblemSetDetail): Promise<QuestionRanges> {
   const [current, options] = await Promise.all([
     fetchCurrentRangeQuestionIds(studyId),
     fetchRangeOptions(studyId, [problemSet.id]).catch(() => null),
   ])
+  // 이번 범위를 모르면 지난 범위도 가릴 수 없습니다. 차집합에 이번 범위 문제가 섞여 지난 범위로 잘못 붙기 때문입니다.
+  if (current === null) {
+    return NO_RANGES
+  }
   const remaining = options?.find((option) => option.problemSetId === problemSet.id)?.remainingQuestionIds
   if (remaining === undefined) {
     return { current, past: new Set() }
@@ -46,8 +52,6 @@ async function fetchQuestionRanges(studyId: number, problemSet: ProblemSetDetail
   const past = problemSet.questions.map((question) => question.id).filter((id) => !current.has(id) && !remaining.includes(id))
   return { current, past: new Set(past) }
 }
-
-const NO_RANGES: QuestionRanges = { current: new Set(), past: new Set() }
 
 /**
  * 문제집 상세. 질문만 보여 주고 정답과 O 기준은 보여 주지 않습니다(docs/DOMAIN_RULES.md "문제집").

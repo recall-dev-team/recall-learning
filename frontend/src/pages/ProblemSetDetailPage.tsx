@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toApiError } from '@/api/errors'
 import { deleteProblemSet, fetchProblemSet, fetchProblemSets, type ProblemSetDetail } from '@/api/problemSets'
@@ -62,9 +63,7 @@ export function ProblemSetDetailPage() {
 
   return (
     <section>
-      <Link to="/problem-sets" className="mb-4 inline-block text-sm text-muted-foreground hover:text-foreground">
-        ← 문제집 목록
-      </Link>
+      {(!validId || state.kind !== 'loaded') && <BackToProblemSets />}
       {!validId ? (
         <Empty title="문제집을 찾을 수 없어요" />
       ) : state.kind === 'loading' ? (
@@ -78,19 +77,32 @@ export function ProblemSetDetailPage() {
   )
 }
 
+function BackToProblemSets() {
+  return (
+    <Link to="/problem-sets" className="inline-flex shrink-0 items-center gap-1 text-primary hover:underline">
+      <ArrowLeft aria-hidden="true" className="size-4" />문제집 목록
+    </Link>
+  )
+}
+
 function Detail({ problemSet, inUse }: { problemSet: ProblemSetDetail; inUse: boolean }) {
   return (
     <>
       <PageHeader
-        eyebrow={`${problemSet.uploaderNickname} · 문제 ${problemSet.questions.length}개`}
+        eyebrow={
+          <div className="flex flex-wrap items-center gap-x-3">
+            <BackToProblemSets />
+            <span className="text-muted-foreground">{problemSet.uploaderNickname} · 문제 {problemSet.questions.length}개</span>
+          </div>
+        }
         title={problemSet.title}
         action={<DeleteButton setId={problemSet.id} title={problemSet.title} inUse={inUse} />}
       />
-      {inUse && <p className="mt-3 text-sm text-muted-foreground">모임 범위에 들어 있는 문제집이라 지울 수 없어요.</p>}
-      <ol className="mt-2 divide-y">
+      {inUse && <p className="page-content text-sm text-muted-foreground">학습 범위에 포함된 문제집이라 삭제할 수 없어요.</p>}
+      <ol className="page-content divide-y card-surface px-4 sm:px-5">
         {problemSet.questions.map((question) => (
           <li key={question.id} className="flex gap-4 py-4">
-            <span className="w-8 shrink-0 text-right font-semibold text-muted-foreground tabular-nums">{question.order}</span>
+            <span className="number-highlight min-w-8 shrink-0 self-start text-center">{question.order}</span>
             <p className="min-w-0 break-words whitespace-pre-line">{question.question}</p>
           </li>
         ))}
@@ -120,19 +132,19 @@ function DeleteButton({ setId, title, inUse }: { setId: number; title: string; i
     <div className="flex shrink-0 flex-col items-end gap-2">
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button variant="outline" disabled={inUse || deleting}>
-            {deleting ? '지우는 중...' : '삭제'}
+          <Button variant="outline" size="sm" className="px-3 text-sm" disabled={inUse || deleting}>
+            {deleting ? '삭제하는 중...' : '삭제'}
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>문제집을 지울까요?</AlertDialogTitle>
-            <AlertDialogDescription>"{title}"과 문제가 모두 지워지고 되돌릴 수 없어요.</AlertDialogDescription>
+            <AlertDialogTitle>문제집을 삭제할까요?</AlertDialogTitle>
+            <AlertDialogDescription>"{title}"과 문제가 모두 삭제되고 되돌릴 수 없어요.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>취소</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={remove}>
-              지우기
+              삭제
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

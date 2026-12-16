@@ -162,7 +162,7 @@ user ◀── study ◀── problemset ◀── learning ◀── meeting
 - 오류는 기본으로 서버의 `message`를 보여 준다. 화면 동작이 달라질 때만 `code`로 분기하고, 코드를 프론트에 따로 목록으로 옮기지 않는다. 정본은 백엔드의 `GlobalErrorCode`와 도메인별 `*ErrorCode`다.
 - Access Token은 메모리에만 둔다. `localStorage`에 두지 않는다.
 - 화면은 `frontend/src/components/ui`(shadcn/ui)와 `frontend/src/components`의 공통 부품으로 만든다. 없는 부품은 `npx shadcn@latest add <이름>`으로 추가하고, 애니메이션 부품처럼 의존성이 따라오는 것은 따로 동의를 받는다.
-- 색은 `frontend/src/index.css` 테마의 이름(`primary`, `review`, `correct`, `wrong`, `caution`, `muted-foreground` 등)으로만 쓰고 색 값을 화면에 직접 적지 않는다. 주색(청록)은 누를 곳과 정답, 남색은 복습에만 쓴다.
+- 색은 `frontend/src/index.css` 테마의 이름(`primary`, `review`, `correct`, `wrong`, `caution`, `muted-foreground` 등)으로만 쓰고 색 값을 화면에 직접 적지 않는다. 주색(인디고)은 누를 곳, 현재 위치, 복습에 쓰고, 정답(O)은 민트로 주색과 구분한다.
 - 불러오는 중, 빈 목록, 오류는 `StatusView`의 `Loading`, `Empty`, `ErrorState`로 보여 준다. 한 화면에 여러 블록이 있으면 블록 안의 빈 목록은 짧은 문구로 보여 준다. 문제집 보관함(`ProblemSetsPage`)이 기준 화면이다.
 
 ### 테스트

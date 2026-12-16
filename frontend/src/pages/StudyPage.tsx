@@ -1,10 +1,12 @@
 import { useCallback, useState, type FormEvent } from 'react'
+import { Copy, UserPlus } from 'lucide-react'
 import { toApiError } from '@/api/errors'
 import { createStudy, fetchStudy, joinStudy } from '@/api/studies'
 import { useAuth } from '@/auth/authContext'
 import { PageHeader } from '@/components/PageHeader'
 import { Empty, ErrorState, Loading } from '@/components/StatusView'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useLoad } from '@/lib/useLoad'
@@ -37,10 +39,11 @@ function NoStudy() {
   return (
     <>
       <Empty
+        illustrated
         title="아직 스터디가 없어요"
         description="스터디를 새로 만들거나, 스터디장에게 받은 초대 코드로 가입해 주세요."
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
             <Button variant={form === 'create' ? 'default' : 'outline'} onClick={() => setForm('create')}>
               스터디 만들기
             </Button>
@@ -114,8 +117,8 @@ function StudyForm({ id, label, placeholder, maxLength, submitLabel, pendingLabe
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto flex max-w-sm flex-col gap-3 rounded-xl border p-5">
-      <Label htmlFor={id}>{label}</Label>
+    <form onSubmit={handleSubmit} className="mx-auto mt-4 flex max-w-sm flex-col gap-3 card-surface p-5">
+      <Label htmlFor={id} className="text-lg font-extrabold">{label}</Label>
       <Input id={id} value={value} placeholder={placeholder} maxLength={maxLength} autoFocus onChange={(event) => setValue(event.target.value)} />
       <Button type="submit" size="lg" disabled={pending || value.trim() === ''}>
         {pending ? pendingLabel : submitLabel}
@@ -129,51 +132,72 @@ function StudyForm({ id, label, placeholder, maxLength, submitLabel, pendingLabe
   )
 }
 
-/** 스터디가 있을 때. 지금 모임을 위에, 초대 코드를 아래에 둡니다. 스터디장에게만 초대 코드가 옵니다. */
 function Study({ studyId, studyName, isLeader }: { studyId: number; studyName: string; isLeader: boolean }) {
   const load = useCallback(() => fetchStudy(studyId), [studyId])
   const { state, retry } = useLoad(load)
+  const inviteCode = isLeader && state.kind === 'loaded' ? state.data.inviteCode : null
 
   return (
     <section>
-      <PageHeader eyebrow="스터디" title={state.kind === 'loaded' ? state.data.name : studyName} />
+      <PageHeader
+        title={state.kind === 'loaded' ? state.data.name : studyName}
+        action={inviteCode && <InviteCodeDialog code={inviteCode} />}
+      />
       {state.kind === 'loading' && <Loading />}
       {state.kind === 'error' && <ErrorState error={state.error} onRetry={retry} />}
       {state.kind === 'loaded' && (
-        <div className="flex flex-col gap-10 pt-8">
-          {/* 혼자인 스터디는 구성원을 부르는 게 먼저라 초대 코드를 위에 둡니다. */}
-          {state.data.members.length === 1 && state.data.inviteCode !== null && <InviteCode code={state.data.inviteCode} />}
-          <MeetingSection studyId={studyId} isLeader={isLeader} members={state.data.members} />
-          {state.data.members.length > 1 && state.data.inviteCode !== null && <InviteCode code={state.data.inviteCode} />}
-        </div>
+        <MeetingSection studyId={studyId} isLeader={isLeader} members={state.data.members} />
       )}
     </section>
   )
 }
 
-/** 초대 코드. 서버가 스터디장에게만 보내 주므로 값이 있을 때만 보입니다. */
+function InviteCodeDialog({ code }: { code: string }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button size="sm" className="px-3 text-sm">
+          <UserPlus aria-hidden="true" />초대 코드
+        </Button>
+      </DialogTrigger>
+      <DialogContent showCloseButton={false} className="p-5">
+        <DialogTitle className="text-xl font-extrabold">초대 코드</DialogTitle>
+        <DialogDescription className="break-keep">
+          구성원에게 이 코드를 알려 주면 스터디에 가입할 수 있어요.
+        </DialogDescription>
+        <InviteCode code={code} />
+        <DialogClose asChild>
+          <Button variant="outline">닫기</Button>
+        </DialogClose>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 function InviteCode({ code }: { code: string }) {
   const [copyResult, setCopyResult] = useState<'copied' | 'failed' | null>(null)
 
-  const copy = () => {
-    navigator.clipboard.writeText(code).then(
-      () => setCopyResult('copied'),
-      () => setCopyResult('failed'),
-    )
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopyResult('copied')
+    } catch {
+      setCopyResult('failed')
+    }
   }
 
   return (
-    <section className="rounded-xl border p-5">
-      <h2 className="text-sm font-bold text-muted-foreground">초대 코드</h2>
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <p className="font-mono text-3xl font-extrabold tracking-widest">{code}</p>
-        <Button variant="outline" size="sm" onClick={copy}>
-          복사
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-soft p-4">
+        <p className="text-3xl font-extrabold tracking-wide text-primary select-all">{code}</p>
+        <Button onClick={copy}>
+          <Copy aria-hidden="true" />복사
         </Button>
-        {copyResult === 'copied' && <span className="text-sm text-primary">복사했어요</span>}
-        {copyResult === 'failed' && <span className="text-sm text-wrong">복사하지 못했어요. 직접 선택해 복사해 주세요.</span>}
       </div>
-      <p className="mt-2 text-sm text-muted-foreground">구성원에게 이 코드를 알려 주면 스터디에 가입할 수 있어요.</p>
-    </section>
+      <p role="status" className="mt-2 text-center text-sm font-semibold empty:mt-0">
+        {copyResult === 'copied' && <span className="text-mint">복사했어요</span>}
+        {copyResult === 'failed' && <span className="text-wrong">복사하지 못했어요. 직접 선택해 복사해 주세요.</span>}
+      </p>
+    </div>
   )
 }

@@ -39,18 +39,18 @@ export function toApiError(error: unknown): ApiError {
   }
   if (isAxiosError(error)) {
     if (!error.response) {
-      return new ApiError(0, CLIENT_ERROR_CODE.NETWORK_ERROR, '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.')
+      return new ApiError(0, CLIENT_ERROR_CODE.NETWORK_ERROR, '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.')
     }
     const body = (error.response.data ?? {}) as ErrorBody
     if (typeof body.code === 'string') {
       return new ApiError(
         error.response.status,
         body.code,
-        typeof body.message === 'string' ? body.message : '요청을 처리하지 못했습니다.',
+        typeof body.message === 'string' ? body.message : '요청을 처리하지 못했어요.',
         Array.isArray(body.details) ? body.details : [],
       )
     }
-    return new ApiError(error.response.status, CLIENT_ERROR_CODE.UNKNOWN_ERROR, '요청을 처리하지 못했습니다.')
+    return new ApiError(error.response.status, CLIENT_ERROR_CODE.UNKNOWN_ERROR, '요청을 처리하지 못했어요.')
   }
-  return new ApiError(0, CLIENT_ERROR_CODE.UNKNOWN_ERROR, '알 수 없는 오류가 발생했습니다.')
+  return new ApiError(0, CLIENT_ERROR_CODE.UNKNOWN_ERROR, '알 수 없는 오류가 발생했어요.')
 }

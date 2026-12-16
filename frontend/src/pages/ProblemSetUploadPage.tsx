@@ -34,7 +34,7 @@ export function ProblemSetUploadPage() {
       {studyId === undefined ? (
         <Empty title="아직 스터디가 없어요" description="스터디를 만들거나 초대 코드로 가입하면 문제집을 올릴 수 있어요." />
       ) : (
-        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="page-content grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <Guide />
           <UploadForm studyId={studyId} />
         </div>
@@ -78,8 +78,8 @@ function Guide() {
       <Step number={2} title="받은 JSON을 파일로 저장해요">
         <p className="text-sm whitespace-pre-line text-muted-foreground">{guide.format}</p>
         <details className="mt-3">
-          <summary className="cursor-pointer text-sm font-semibold">예시 보기</summary>
-          <pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-muted p-4 text-xs break-words whitespace-pre-wrap">{JSON.stringify(guide.example, null, 2)}</pre>
+          <summary className="cursor-pointer text-sm font-semibold text-primary">예시 보기</summary>
+          <pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-muted p-4 font-sans text-xs break-words whitespace-pre-wrap">{JSON.stringify(guide.example, null, 2)}</pre>
         </details>
       </Step>
     </div>
@@ -88,9 +88,9 @@ function Guide() {
 
 function Step({ number, title, children }: { number: number; title: string; children: React.ReactNode }) {
   return (
-    <div>
-      <h2 className="mb-3 font-bold">
-        <span className="mr-2 text-primary tabular-nums">{number}</span>
+    <div className="card-surface p-5">
+      <h2 className="mb-3 flex items-start gap-2 text-lg font-extrabold">
+        <span className="step-number bg-primary text-primary-foreground">{number}</span>
         {title}
       </h2>
       {children}
@@ -110,9 +110,9 @@ function PromptBox({ prompt }: { prompt: string }) {
 
   return (
     <div>
-      <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-4 text-sm whitespace-pre-wrap">{prompt}</pre>
+      <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-4 font-sans text-sm whitespace-pre-wrap">{prompt}</pre>
       <div className="mt-2 flex items-center gap-3">
-        <Button variant="outline" size="sm" onClick={copy}>
+        <Button variant="outline" onClick={copy}>
           프롬프트 복사
         </Button>
         {copyResult === 'copied' && <span className="text-sm text-primary">복사했어요</span>}
@@ -149,9 +149,9 @@ function UploadForm({ studyId }: { studyId: number }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 self-start rounded-xl border p-5">
-      <h2 className="font-bold">
-        <span className="mr-2 text-primary tabular-nums">3</span>
+    <form onSubmit={submit} className="flex min-w-0 flex-col gap-3 self-start overflow-hidden rounded-2xl border border-mint-border bg-card p-5 shadow-summary">
+      <h2 className="-mx-5 -mt-5 mb-2 flex min-h-14 items-center gap-2 bg-mint-soft px-5 py-3 text-lg font-extrabold text-mint">
+        <span className="step-number bg-mint text-white">3</span>
         JSON 파일을 올려요
       </h2>
       <Label htmlFor="problem-set-file" className="sr-only">

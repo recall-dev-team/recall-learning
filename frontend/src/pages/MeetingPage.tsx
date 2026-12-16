@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { BookOpen, CalendarDays } from 'lucide-react'
 import { Link } from 'react-router'
 import { fetchAgenda, fetchQuestionStats, type AgendaItem, type QuestionStat } from '@/api/discussion'
 import { toApiError } from '@/api/errors'
 import { fetchCurrentMeeting, fetchMeetingProgress, type Meeting, type MeetingProgress } from '@/api/meetings'
 import type { StudyDetail } from '@/api/studies'
+import { ChatIllustration } from '@/components/ChatIllustration'
 import { RefreshControl } from '@/components/RefreshControl'
 import { StatusText } from '@/components/StatusText'
 import { Empty, ErrorState, Loading } from '@/components/StatusView'
@@ -14,12 +16,18 @@ import { formatDay, todayInSeoul } from '@/lib/date'
 import { useLoad } from '@/lib/useLoad'
 import { cn } from '@/lib/utils'
 
+interface MeetingSectionProps {
+  studyId: number
+  isLeader: boolean
+  members: StudyMember[]
+}
+
 /**
- * 스터디 화면의 지금 모임 구역. 모임이 학습 → 안건 → 토론 → 완료로 이어지는 것을 단계로 보여 주고, 단계마다 할 일로 가는 버튼을 둡니다.
+ * 스터디 화면의 이번 모임 구역. 모임이 학습 → 안건 → 토론 → 완료로 이어지는 것을 단계로 보여 주고, 단계마다 할 일로 가는 버튼을 둡니다.
  * 모임이 없으면 구성원과 역할을 보여 줍니다. 모임 만들기·수정과 안건 고르기는 스터디장에게만 보입니다
  * (docs/DOMAIN_RULES.md "모임과 학습 범위"). 권한은 서버가 다시 확인합니다.
  */
-export function MeetingSection({ studyId, isLeader, members }: { studyId: number; isLeader: boolean; members: StudyMember[] }) {
+export function MeetingSection({ studyId, isLeader, members }: MeetingSectionProps) {
   const load = useCallback(() => fetchCurrentMeeting(studyId), [studyId])
   const { state, retry } = useLoad(load)
 
@@ -30,29 +38,30 @@ export function MeetingSection({ studyId, isLeader, members }: { studyId: number
     return <ErrorState error={state.error} onRetry={retry} />
   }
   const meeting = state.data
-  if (!meeting) {
-    return (
-      <div className="flex flex-col gap-10">
-        <Empty
-          title="진행 중인 모임이 없어요"
-          description={
-            isLeader
-              ? '모임을 만들어 범위를 정하면, 모두 오늘의 학습에서 그 범위를 풀 수 있어요.'
-              : '스터디장이 모임을 만들면 여기에 보여요.'
-          }
-          action={
-            isLeader ? (
-              <Button asChild>
-                <Link to="/meeting/new">모임 만들기</Link>
-              </Button>
-            ) : undefined
-          }
-        />
-        <MemberRoles members={members} />
-      </div>
-    )
+  if (meeting) {
+    return <MeetingBody key={meeting.id} meeting={meeting} isLeader={isLeader} />
   }
-  return <MeetingBody key={meeting.id} meeting={meeting} isLeader={isLeader} />
+  return (
+    <div className="flex flex-col gap-10">
+      <Empty
+        illustrated
+        title="진행 중인 모임이 없어요"
+        description={
+          isLeader
+            ? '모임을 만들고 학습 범위를 정하면 구성원 모두가 오늘의 학습에서 문제를 풀 수 있어요.'
+            : '스터디장이 모임을 만들면 여기에 보여요.'
+        }
+        action={
+          isLeader ? (
+            <Button asChild size="lg">
+              <Link to="/meeting/new">모임 만들기</Link>
+            </Button>
+          ) : undefined
+        }
+      />
+      <MemberRoles members={members} />
+    </div>
+  )
 }
 
 interface Overview {
@@ -111,18 +120,11 @@ function MeetingBody({ meeting, isLeader }: { meeting: Meeting; isLeader: boolea
   }
 
   return (
-    <div className="flex flex-col gap-10">
-      <section>
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <div>
-            <p className="text-sm font-bold text-primary">지금 모임</p>
-            <h2 className="mt-1 text-2xl font-extrabold">{meeting.title}</h2>
-            <p className="mt-1 text-sm font-bold text-muted-foreground">
-              {formatDay(meeting.meetingDate)}
-              {loaded && ` · ${daysLeftText(loaded.data.progress.daysLeft)}`}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
+    <div className="page-content flex flex-col gap-5 sm:gap-6">
+      <section className="overflow-hidden rounded-2xl border border-mint-border bg-card shadow-summary">
+        <header className="flex flex-wrap items-center gap-2 bg-mint-soft px-4 py-3 sm:px-5">
+          <p className="text-xl font-extrabold text-mint">이번 모임</p>
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2 sm:gap-3">
             {loaded && <RefreshControl loadedAt={loaded.loadedAt} refreshing={refreshing} onRefresh={refresh} />}
             {isLeader && (
               <Button asChild variant="outline" size="sm">
@@ -130,20 +132,42 @@ function MeetingBody({ meeting, isLeader }: { meeting: Meeting; isLeader: boolea
               </Button>
             )}
           </div>
+        </header>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2.5 p-4 wrap-anywhere break-keep sm:gap-x-5 sm:p-5">
+          <h2 className="text-2xl font-extrabold">{meeting.title}</h2>
+          <ChatIllustration className="col-start-2 row-start-1 w-[min(24vw,112px)] min-[360px]:row-span-2 sm:row-span-3 sm:w-[min(24vw,184px)]" />
+          <p className="flex flex-wrap items-center gap-2 text-sm font-bold max-[360px]:col-span-full">
+            <CalendarDays aria-hidden="true" className="size-4 text-mint" />
+            {formatDay(meeting.meetingDate)}
+            {loaded && (
+              <span className={cn(
+                'rounded-lg px-2 py-1 text-[13px] tabular-nums',
+                loaded.data.progress.daysLeft < 0 ? 'bg-wrong-soft text-wrong' : 'bg-mint-soft text-mint',
+              )}>
+                {daysLeftText(loaded.data.progress.daysLeft)}
+              </span>
+            )}
+          </p>
+          <p className="flex items-start gap-2 text-sm text-muted-foreground max-sm:col-span-full">
+            <BookOpen aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mint" />
+            <span>
+              <strong className="text-foreground">학습 범위 {meeting.totalQuestions}문제</strong> ·{' '}
+              {meeting.problemSets.map((problemSet) => `${problemSet.title} ${problemSet.questionCount}문제`).join(', ')}
+            </span>
+          </p>
         </div>
-        <p className="mt-3 text-sm text-muted-foreground">
-          범위 {meeting.totalQuestions}문제:{' '}
-          {meeting.problemSets.map((problemSet) => `${problemSet.title} ${problemSet.questionCount}`).join(', ')}
-        </p>
       </section>
       {loaded && error !== null && (
-        <p role="alert" className="-mt-6 text-right text-sm font-semibold text-wrong">
+        <p role="alert" className="text-right text-sm font-semibold text-wrong">
           새로 불러오지 못했어요. {toApiError(error).message}
         </p>
       )}
       {loaded ? (
         <>
-          <Stages meeting={meeting} overview={loaded.data} isLeader={isLeader} />
+          <section aria-labelledby="meeting-stages">
+            <h2 id="meeting-stages" className="mb-4 text-xl font-extrabold">모임 진행</h2>
+            <Stages meeting={meeting} overview={loaded.data} isLeader={isLeader} />
+          </section>
           <MemberProgress progress={loaded.data.progress} />
         </>
       ) : error !== null ? (
@@ -156,7 +180,7 @@ function MeetingBody({ meeting, isLeader }: { meeting: Meeting; isLeader: boolea
 }
 
 /**
- * 모임의 네 단계. 내가 지금 누를 수 있는 단계를 강조하고, 아직 할 수 없거나 내 일이 아닌 단계는 회색으로 둡니다.
+ * 모임의 네 단계. 열 수 있는 단계는 테두리로 표시하고, 다음 행동 하나만 채움 버튼으로 강조합니다.
  * 토론은 모임 날짜 당일부터 열립니다. 모임에는 시작 시각이 없어 당일 0시부터로 봅니다.
  * 안건은 모임 전에도 확정할 수 있으므로(docs/DOMAIN_RULES.md "토론과 모임 완료") 구성원도 미리 보고 생각해 올 수 있게 목록을 펼쳐 둡니다.
  */
@@ -166,50 +190,72 @@ function Stages({ meeting, overview, isLeader }: { meeting: Meeting; overview: O
   const resultCount = agenda.filter((item) => item.result !== null).length
   const { me, members, totalQuestions } = progress
   const average = members.length === 0 ? 0 : members.reduce((sum, member) => sum + member.rate, 0) / members.length
-  const allDiscussed = agenda.length > 0 && resultCount === agenda.length
+  const hasAgenda = agenda.length > 0
+  const allDiscussed = hasAgenda && resultCount === agenda.length
+  const learned = me.remainingNew === 0
+
+  // 다른 단계로 가는 링크는 그대로 두고, 지금 할 일 하나만 강조합니다.
+  function primaryAction() {
+    if (meetingDay && hasAgenda) {
+      return isLeader && allDiscussed ? 'complete' : 'discuss'
+    }
+    if (isLeader && !hasAgenda && (learned || meetingDay)) {
+      return 'agenda'
+    }
+    if (!isLeader && learned && hasAgenda) {
+      return 'agenda'
+    }
+    return 'learn'
+  }
+  const primary = primaryAction()
 
   return (
-    <ol className="flex flex-col gap-3">
+    <ol>
       <Stage
         step={1}
         title="학습"
-        active
-        status={`내 진행 ${me.completed} / ${totalQuestions} · 구성원 평균 ${Math.round(average * 100)}%`}
         action={
-          <Button asChild variant={meetingDay ? 'outline' : 'default'}>
+          <Button asChild size="lg" variant={primary === 'learn' ? 'default' : 'outline'}>
             <Link to="/">학습하러 가기</Link>
           </Button>
         }
       >
-        <Progress value={rateOf(me.completed, totalQuestions) * 100} className="mt-3 h-2" aria-label="내 진행률" />
-        <p className="mt-2 text-sm text-muted-foreground">
-          {me.remainingNew === 0
-            ? '범위를 모두 풀었어요.'
+        <div className="mt-4 px-2.5 sm:px-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px] font-medium text-muted-foreground tabular-nums sm:text-sm">
+            <span>
+              내 진행 <strong className="text-sm font-extrabold text-foreground sm:text-base">{me.completed} / {totalQuestions}</strong>
+            </span>
+            <span className="sr-only"> · </span>
+            <span className="ml-auto">
+              구성원 평균 <strong className="text-sm font-extrabold text-foreground sm:text-base">{Math.round(average * 100)}%</strong>
+            </span>
+          </div>
+          <Progress value={rateOf(me.completed, totalQuestions) * 100} tone="personal" className="mt-4.5 h-3.5" aria-label="내 진행률" />
+        </div>
+        <p className="mt-3 text-center text-[13px] leading-5 text-muted-foreground sm:text-sm">
+          {learned
+            ? '이번 학습 범위를 모두 풀었어요.'
             : meetingDay
-              ? `남은 새 문제 ${me.remainingNew}개`
-              : `남은 새 문제 ${me.remainingNew}개를 모임 전날까지 나눠 풀어요.`}
+              ? `남은 새 학습 ${me.remainingNew}개`
+              : `새 학습 ${me.remainingNew}문제를 모임 전날까지 나눠 풀어요.`}
         </p>
       </Stage>
       <Stage
         step={2}
         title="안건"
-        active={isLeader || agenda.length > 0}
-        status={agenda.length === 0 ? '아직 정하지 않았어요' : `${agenda.length}문제`}
+        status={hasAgenda ? `${agenda.length}문제` : '아직 정하지 않았어요'}
         action={
-          isLeader ? (
-            <Button asChild variant="outline">
-              <Link to="/meeting/discussion">{agenda.length === 0 ? '안건 고르기' : '안건 다시 고르기'}</Link>
-            </Button>
-          ) : agenda.length > 0 ? (
-            // 구성원은 모임 전에도 토론 화면에서 안건의 통계와 첫 답변을 미리 볼 수 있습니다.
-            <Button asChild variant="outline">
-              <Link to="/meeting/discussion">안건 자세히 보기</Link>
+          isLeader || hasAgenda ? (
+            <Button asChild size="lg" variant={primary === 'agenda' ? 'default' : 'outline'}>
+              <Link to="/meeting/discussion">
+                {!isLeader ? '안건 자세히 보기' : hasAgenda ? '안건 다시 고르기' : '안건 고르기'}
+              </Link>
             </Button>
           ) : undefined
         }
       >
-        {agenda.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">
+        {!hasAgenda ? (
+          <p className="mt-3 text-center text-[13px] leading-5 text-muted-foreground sm:text-sm">
             {isLeader
               ? '구성원의 첫 풀이로 만든 토론 후보에서 모임 전에 미리 골라 둘 수 있어요.'
               : '스터디장이 안건을 정하면 여기에 보여요. 미리 보고 생각해 오면 좋아요.'}
@@ -218,7 +264,7 @@ function Stages({ meeting, overview, isLeader }: { meeting: Meeting; overview: O
           <ul className="mt-3 flex flex-col gap-1.5">
             {agenda.map((item) => (
               <li key={item.questionId} className="flex items-start justify-between gap-3">
-                <span className="font-semibold break-keep">{questionText.get(item.questionId) ?? `문제 ${item.questionId}`}</span>
+                <span className="rounded-lg bg-mint-soft px-3 py-2 font-semibold break-keep text-mint">{questionText.get(item.questionId) ?? `문제 ${item.questionId}`}</span>
                 {item.result && <StatusText tone="muted">토론함</StatusText>}
               </li>
             ))}
@@ -228,34 +274,32 @@ function Stages({ meeting, overview, isLeader }: { meeting: Meeting; overview: O
       <Stage
         step={3}
         title="토론"
-        active={meetingDay}
         status={meetingDay ? `결과 ${resultCount} / ${agenda.length}` : `${formatDay(meeting.meetingDate)}부터`}
         action={
           meetingDay ? (
-            <Button asChild>
+            <Button asChild size="lg" variant={primary === 'discuss' ? 'default' : 'outline'}>
               <Link to="/meeting/discussion">토론</Link>
             </Button>
           ) : undefined
         }
       >
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-3 text-center text-[13px] leading-5 text-muted-foreground sm:text-sm">
           모임에서 안건마다 다른 사람의 첫 답변을 함께 보고 결론을 남겨요. O 기준을 고치면 그 뒤 풀이부터 적용돼요.
         </p>
       </Stage>
       <Stage
         step={4}
         title="완료"
-        active={isLeader && allDiscussed}
         status={allDiscussed ? (isLeader ? '완료할 수 있어요' : '결과가 다 모였어요') : undefined}
         action={
           isLeader && allDiscussed ? (
-            <Button asChild>
+            <Button asChild size="lg" variant={primary === 'complete' ? 'default' : 'outline'}>
               <Link to="/meeting/discussion">완료하러 가기</Link>
             </Button>
           ) : undefined
         }
       >
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-3 text-center text-[13px] leading-5 text-muted-foreground sm:text-sm">
           {isLeader
             ? '모든 안건에 결과를 남기면 모임을 완료할 수 있어요. 안건 문제는 공동 복습일이 앞당겨져요.'
             : '스터디장이 모임을 완료하면 끝나요. 안건 문제는 공동 복습일이 앞당겨져요.'}
@@ -268,32 +312,32 @@ function Stages({ meeting, overview, isLeader }: { meeting: Meeting; overview: O
 interface StageProps {
   step: number
   title: string
-  /** 내가 지금 누를 수 있는 단계. 아니면 회색으로 둡니다(내용은 그대로 읽을 수 있게 글자는 흐리게 하지 않습니다). */
-  active?: boolean
   status?: string
   action?: ReactNode
   children?: ReactNode
 }
 
-function Stage({ step, title, active = false, status, action, children }: StageProps) {
+function Stage({ step, title, status, action, children }: StageProps) {
+  const active = Boolean(action)
   return (
-    <li className={cn('rounded-xl border p-5', active ? 'border-primary' : 'bg-muted/40')}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span
-            className={cn(
-              'inline-flex size-6 shrink-0 items-center justify-center self-center rounded-full text-sm font-bold',
-              active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
-            )}
-          >
-            {step}
-          </span>
-          <h3 className="text-lg font-extrabold">{title}</h3>
-          {status && <span className="text-sm font-bold text-muted-foreground tabular-nums">{status}</span>}
+    <li className="relative flex gap-2.5 pb-4 last:pb-0 before:absolute before:top-7 before:left-3.5 before:h-full before:w-0.5 before:-translate-x-1/2 before:bg-indigo-light last:before:hidden sm:gap-4 sm:before:top-10.5">
+      <span className={cn(
+        'step-number relative mt-3.5 sm:mt-7',
+        active ? 'bg-primary text-primary-foreground' : 'border border-indigo-light bg-card text-muted-foreground',
+      )}>
+        {step}
+      </span>
+      <div className={cn(
+        'card-surface grid min-w-0 flex-1 grid-cols-1 items-center gap-x-3 border p-3.5 sm:grid-cols-[1fr_auto] sm:p-5',
+        active ? 'border-indigo-light' : 'border-transparent',
+      )}>
+        <div className="flex min-h-7 flex-wrap items-center gap-x-2.5 gap-y-1 sm:min-h-11">
+          <h3 className={cn('text-lg font-extrabold', active && 'text-primary')}>{title}</h3>
+          {status && <span className="text-[13px] font-medium text-muted-foreground tabular-nums sm:text-sm">{status}</span>}
         </div>
-        {action}
+        {action && <div className="grid max-sm:order-last max-sm:mt-3">{action}</div>}
+        <div className="col-span-full min-w-0">{children}</div>
       </div>
-      {children}
     </li>
   )
 }
@@ -302,27 +346,31 @@ function MemberProgress({ progress }: { progress: MeetingProgress }) {
   const { totalQuestions, members } = progress
   return (
     <section>
-      <h2 className="text-xl font-extrabold">구성원 진행</h2>
-      <Table className="mt-3 text-base">
-        <TableHeader>
+      <Table aria-label="구성원 진행" containerClassName="border-border" className="table-fixed text-sm sm:text-base">
+        <TableHeader className="[&_tr]:bg-muted [&_tr:hover]:bg-muted [&_th]:text-muted-foreground">
           <TableRow>
-            <TableHead>구성원</TableHead>
-            <TableHead className="w-24 text-right">완료</TableHead>
-            <TableHead className="hidden w-48 sm:table-cell">진행률</TableHead>
-            <TableHead className="w-16 text-right">%</TableHead>
+            <TableHead className="pl-4 sm:pl-6">구성원 진행</TableHead>
+            <TableHead className="w-23 text-center sm:w-32">완료 문제</TableHead>
+            <TableHead className="w-20 pr-4 text-center sm:w-2/5 sm:pr-6">진행률</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {members.map((member, index) => (
-            <TableRow key={`${member.nickname}-${index}`} className="h-14">
-              <TableCell className="font-semibold">{member.nickname}</TableCell>
-              <TableCell className="text-right tabular-nums">
+            <TableRow key={`${member.nickname}-${index}`} className="h-16">
+              <TableCell className="pl-4 font-semibold wrap-anywhere whitespace-normal sm:pl-6">{member.nickname}</TableCell>
+              <TableCell className="text-center tabular-nums">
                 {member.completed} / {totalQuestions}
               </TableCell>
-              <TableCell className="hidden sm:table-cell">
-                <Progress value={member.rate * 100} className="h-2" aria-label={`${member.nickname} 진행률`} />
+              <TableCell className="pr-4 sm:pr-6">
+                <div className="flex flex-col-reverse items-center gap-1 sm:flex-row sm:gap-3">
+                  <Progress
+                    value={member.rate * 100}
+                    aria-label={`${member.nickname} 진행률`}
+                    className="h-1.5 min-w-0 sm:h-2.5"
+                  />
+                  <span className="tabular-nums sm:w-12 sm:shrink-0 sm:text-right">{Math.round(member.rate * 100)}%</span>
+                </div>
               </TableCell>
-              <TableCell className="text-right tabular-nums">{Math.round(member.rate * 100)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -337,22 +385,20 @@ type StudyMember = StudyDetail['members'][number]
 function MemberRoles({ members }: { members: StudyMember[] }) {
   return (
     <section>
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-xl font-extrabold">구성원</h2>
-        <p className="text-sm font-bold text-muted-foreground tabular-nums">{members.length}명</p>
-      </div>
-      <Table className="mt-3 text-base">
+      <Table aria-label="구성원과 역할" className="table-fixed text-sm sm:text-base">
         <TableHeader>
           <TableRow>
-            <TableHead>이름</TableHead>
-            <TableHead className="w-24 text-right">역할</TableHead>
+            <TableHead className="pl-4 sm:pl-6">
+              구성원 <span className="ml-1 text-sm tabular-nums">{members.length}명</span>
+            </TableHead>
+            <TableHead className="w-24 text-center sm:w-32">역할</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {members.map((member, index) => (
-            <TableRow key={`${member.nickname}-${index}`} className="h-14">
-              <TableCell className="font-semibold">{member.nickname}</TableCell>
-              <TableCell className="text-right">
+            <TableRow key={`${member.nickname}-${index}`} className="h-16">
+              <TableCell className="pl-4 font-semibold wrap-anywhere whitespace-normal sm:pl-6">{member.nickname}</TableCell>
+              <TableCell className="text-center">
                 {member.role === 'LEADER' ? <StatusText tone="brand">스터디장</StatusText> : <StatusText tone="muted">스터디원</StatusText>}
               </TableCell>
             </TableRow>

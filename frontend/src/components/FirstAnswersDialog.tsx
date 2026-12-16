@@ -1,49 +1,98 @@
 import { useCallback } from 'react'
+import { MessagesSquare } from 'lucide-react'
+import { Link } from 'react-router'
 import { toApiError } from '@/api/errors'
-import { fetchFirstAnswers } from '@/api/learning'
+import { fetchFirstAnswers, fetchQuestion } from '@/api/learning'
 import { FirstAnswerList } from '@/components/FirstAnswerList'
+import { QuestionBubble } from '@/components/QuestionBubble'
 import { Empty, ErrorState, Loading } from '@/components/StatusView'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { useLoad } from '@/lib/useLoad'
 
-/** 화면을 옮기지 않고 첫 답변을 보는 팝업. 옮기면 적던 토론 결과가 사라지기 때문입니다. */
-export function FirstAnswersDialog({ questionId, question }: { questionId: number; question: string }) {
+interface FirstAnswersDialogProps {
+  questionId: number
+  question: string
+  source: 'grading' | 'discussion'
+}
+
+/** 채점 결과와 작성 중인 토론 내용을 유지한 채 첫 답변을 비교합니다. */
+export function FirstAnswersDialog({ questionId, question, source }: FirstAnswersDialogProps) {
   return (
     <Dialog>
-      <DialogTrigger className="mt-2 cursor-pointer text-sm font-bold text-primary hover:underline">
-        첫 답변 보기
+      <DialogTrigger asChild>
+        {source === 'discussion' ? (
+          <Button className="mt-3 w-full" variant="secondary">
+            <MessagesSquare aria-hidden="true" /> 첫 답변 보기
+          </Button>
+        ) : (
+          <Button size="lg" variant="outline" className="h-12 px-2 text-base whitespace-normal">
+            첫 답변 비교
+          </Button>
+        )}
       </DialogTrigger>
-      <DialogContent showCloseButton={false} className="max-h-[85svh] overflow-y-auto p-6 text-base sm:max-w-2xl">
-        <DialogTitle className="text-xl font-extrabold">첫 답변 비교</DialogTitle>
-        <DialogDescription className="text-base font-bold break-words whitespace-pre-wrap text-foreground">
-          {question}
-        </DialogDescription>
-        {/* 팝업을 열 때마다 새로 불러옵니다. */}
-        <Content questionId={questionId} />
-        <DialogClose asChild>
-          <Button variant="outline">닫기</Button>
-        </DialogClose>
-      </DialogContent>
+      <FirstAnswersDialogContent questionId={questionId} question={question} />
     </Dialog>
   )
 }
 
-function Content({ questionId }: { questionId: number }) {
-  const load = useCallback(() => fetchFirstAnswers(questionId), [questionId])
-  const { state, retry } = useLoad(load)
+interface ContentProps {
+  questionId: number
+  /** 기존 비교 주소로 직접 들어왔을 때만 문제를 별도로 조회합니다. */
+  question?: string
+}
 
-  if (state.kind === 'loading') {
-    return <Loading />
+export function FirstAnswersDialogContent(props: ContentProps) {
+  return (
+    <DialogContent showCloseButton={false} className="max-h-[85svh] grid-rows-[auto_minmax(0,1fr)_auto] bg-muted p-4 text-base sm:max-w-2xl sm:p-6">
+      <DialogTitle className="text-xl font-extrabold">첫 답변 비교</DialogTitle>
+      <div className="min-w-0 overflow-y-auto overscroll-contain">
+        <Content {...props} />
+      </div>
+      <DialogClose asChild>
+        <Button variant="outline">닫기</Button>
+      </DialogClose>
+    </DialogContent>
+  )
+}
+
+function Content({ questionId, question }: ContentProps) {
+  const load = useCallback(async () => {
+    const [prompt, firstAnswers] = await Promise.all([
+      question ?? fetchQuestion(questionId).then((data) => data.question),
+      fetchFirstAnswers(questionId),
+    ])
+    return { prompt, firstAnswers }
+  }, [questionId, question])
+  const { state, retry } = useLoad(load)
+  const text = state.kind === 'loaded' ? state.data.prompt : question
+  const prompt = (
+    <DialogDescription>
+      {text && <QuestionBubble>{text}</QuestionBubble>}
+    </DialogDescription>
+  )
+
+  if (state.kind === 'loaded') {
+    return <FirstAnswerList question={prompt} firstAnswers={state.data.firstAnswers} />
   }
-  if (state.kind === 'error') {
-    const apiError = toApiError(state.error)
-    // 자기 첫 풀이를 채점하기 전이면 다시 시도해도 같으므로 안내만 둡니다. 풀이 화면으로 옮기면 적던 토론 결과가 사라집니다.
-    return apiError.code === 'OWN_GRADING_REQUIRED' ? (
-      <Empty title={apiError.message} />
-    ) : (
-      <ErrorState error={state.error} onRetry={retry} />
-    )
-  }
-  return <FirstAnswerList firstAnswers={state.data} />
+  const apiError = state.kind === 'error' ? toApiError(state.error) : null
+  return (
+    <>
+      {question ? <div className="card-surface min-w-0 p-4 sm:p-6">{prompt}</div> : prompt}
+      {state.kind === 'loading' ? (
+        <Loading />
+      ) : apiError?.code === 'OWN_GRADING_REQUIRED' ? (
+        <Empty
+          title={apiError.message}
+          action={question === undefined && (
+            <Button asChild>
+              <Link to={`/questions/${questionId}`}>문제 풀러 가기</Link>
+            </Button>
+          )}
+        />
+      ) : (
+        <ErrorState error={state.error} onRetry={retry} />
+      )}
+    </>
+  )
 }

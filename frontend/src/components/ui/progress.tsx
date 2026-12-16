@@ -5,21 +5,24 @@ import { Progress as ProgressPrimitive } from "radix-ui"
 function Progress({
   className,
   value,
+  tone = "default",
   ...props
-}: React.ComponentProps<typeof ProgressPrimitive.Root>) {
+}: React.ComponentProps<typeof ProgressPrimitive.Root> & { tone?: "default" | "personal" }) {
   return (
     <ProgressPrimitive.Root
       data-slot="progress"
       className={cn(
-        "relative flex h-1 w-full items-center overflow-x-hidden rounded-full bg-muted",
+        "h-2.5 w-full rounded-full bg-progress-track",
+        tone === "personal" && "personal-progress",
         className
       )}
+      value={value}
       {...props}
     >
       <ProgressPrimitive.Indicator
         data-slot="progress-indicator"
-        className="size-full flex-1 bg-primary transition-all"
-        style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
+        className="relative h-full rounded-[inherit] bg-progress motion-safe:animate-fill motion-safe:transition-[width] motion-safe:duration-300"
+        style={{ width: `${value ?? 0}%` }}
       />
     </ProgressPrimitive.Root>
   )

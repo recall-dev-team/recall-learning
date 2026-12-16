@@ -7,7 +7,7 @@
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+    --font-sans: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -24,14 +24,42 @@
     --color-ring: var(--ring);
     --color-brand: var(--brand);
     --color-brand-soft: var(--brand-soft);
+    --color-mint: var(--mint);
+    --color-mint-soft: var(--mint-soft);
+    --color-indigo-light: var(--indigo-light);
+    --color-review-icon: var(--review-icon);
+    --color-review-icon-soft: var(--review-icon-soft);
+    --color-ungraded-icon: var(--ungraded-icon);
+    --color-ungraded-icon-soft: var(--ungraded-icon-soft);
+    --color-mint-medium: var(--mint-medium);
+    --color-mint-border: var(--mint-border);
+    --color-progress: var(--progress);
+    --color-progress-track: var(--progress-track);
+    --color-menu-icon: var(--menu-icon);
+    --color-field: var(--field);
     --color-review: var(--review);
     --color-review-soft: var(--review-soft);
     --color-correct: var(--correct);
     --color-correct-soft: var(--correct-soft);
+    --color-correct-border: var(--correct-border);
+    --color-correct-hover: var(--correct-hover);
     --color-wrong: var(--wrong);
     --color-wrong-soft: var(--wrong-soft);
+    --color-wrong-border: var(--wrong-border);
+    --color-wrong-hover: var(--wrong-hover);
     --color-caution: var(--caution);
     --color-caution-soft: var(--caution-soft);
+    --color-unsure: var(--unsure);
+    --color-unsure-soft: var(--unsure-soft);
+    --color-unsure-border: var(--unsure-border);
+    --color-unsure-hover: var(--unsure-hover);
+    --color-confident-hover: var(--confident-hover);
+    --color-unsure-disabled: var(--unsure-disabled);
+    --color-unsure-disabled-bg: var(--unsure-disabled-bg);
+    --color-unsure-disabled-border: var(--unsure-disabled-border);
+    --color-confident-disabled: var(--confident-disabled);
+    --color-confident-disabled-bg: var(--confident-disabled-bg);
+    --color-confident-disabled-border: var(--confident-disabled-border);
     --color-input: var(--input);
     --color-border: var(--border);
     --color-destructive: var(--destructive);
@@ -59,71 +87,228 @@
 }
 
 :root {
-    /* 서비스 색. 화면에서는 이 이름(bg-primary, text-correct 등)만 쓰고 색 값을 직접 적지 않는다. */
-    --brand: #1e9a8a;          /* 청록: 버튼, 현재 위치, 링크 (팀 로고의 민트를 진하게) */
-    --brand-soft: #e4f5f2;
-    --review: #5b5fc7;         /* 남색: 복습, 보조 강조 (팀 로고의 남색) */
-    --review-soft: #eeeffb;
-    --correct: #1e9a8a;        /* O: 주색과 같은 청록 */
-    --correct-soft: #e4f5f2;
-    --wrong: #c8463f;          /* X, 기한 지남, 오류 */
+    /* 인디고는 누를 곳, 현재 위치, 복습에 쓴다. 정답(O)은 민트로 구분한다. */
+    --brand: #4d4bb4;
+    --brand-soft: #efeeff;
+    --review: var(--primary);
+    --review-soft: var(--brand-soft);
+    /* 오늘의 학습 목록 아이콘에만 쓰는 보조색. 복습 글자는 인디고를 유지합니다. */
+    --review-icon: #7551a8;
+    --review-icon-soft: #f1eafe;
+    --ungraded-icon: #52617a;
+    --ungraded-icon-soft: #eaf0f7;
+    --mint: #106653;           /* 질문과 채점 기준, 학습 진행, 이월, 토론 주제 */
+    --mint-soft: #dcf8ee;
+    --mint-medium: #42bc99;    /* 정답률 그래프 채움 전용 */
+    --mint-border: #9addc9;
+    --correct: var(--mint);
+    --correct-soft: var(--mint-soft);
+    --correct-border: var(--mint-border);
+    --correct-hover: #c3f1e1;
+    --wrong: #b73a34;          /* X, 기한 지남, 오류 */
     --wrong-soft: #fbeceb;
-    --caution: #b7791f;        /* 확신 오답 */
+    --wrong-border: #e9b5b1;
+    --wrong-hover: #f9dfdd;
+    --caution: #955e12;        /* 확신 오답 */
     --caution-soft: #faf1e2;
+    /* 제출 전 확신도는 살구색과 인디고로 구분한다. */
+    --unsure: #915512;
+    --unsure-soft: #fff2df;
+    --unsure-border: #ebc48a;
+    --unsure-hover: #ffe6c2;
+    --confident-hover: #e2e0ff;
+    --unsure-disabled: #957e64;
+    --unsure-disabled-bg: #fcf8f2;
+    --unsure-disabled-border: #ede3d5;
+    --confident-disabled: #8583aa;
+    --confident-disabled-bg: #f7f7fd;
+    --confident-disabled-border: #e0dff3;
+    --progress: #6968d5;
+    --progress-track: #e5e5fc;
+    --indigo-light: #cccbfc;
+    --menu-icon: var(--indigo-light);
 
-    --background: #ffffff;
-    --foreground: #1b1d23;
+    --background: #f7f8fe;
+    --background-lavender: rgb(227 226 255 / 80%);
+    --background-mint: rgb(214 248 239 / 80%);
+    --foreground: #202138;
     --card: #ffffff;
-    --card-foreground: #1b1d23;
-    --popover: #ffffff;
-    --popover-foreground: #1b1d23;
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
     --primary: var(--brand);
     --primary-foreground: #ffffff;
-    --secondary: #f3f4f6;
-    --secondary-foreground: #1b1d23;
-    --muted: #f5f5f6;
-    --muted-foreground: #6b6f78;
+    --secondary: var(--brand-soft);
+    --secondary-foreground: var(--primary);
+    --muted: #f6f7fb;
+    --muted-foreground: #5b6073;
     --accent: var(--brand-soft);
-    --accent-foreground: #157a6d;
+    --accent-foreground: var(--primary);
     --destructive: var(--wrong);
-    --border: #e7e8eb;
-    --input: #dcdee3;
-    --ring: #1e9a8a;
-    --chart-1: #1e9a8a;
-    --chart-2: #5b5fc7;
-    --chart-3: #b7791f;
-    --chart-4: #c8463f;
-    --chart-5: #6b6f78;
+    --border: #e3e5f0;
+    --input: #a8a8ed;
+    --field: #f8f8ff;
+    --ring: var(--primary);
+    --chart-1: var(--primary);
+    --chart-2: var(--mint);
+    --chart-3: var(--caution);
+    --chart-4: var(--wrong);
+    --chart-5: var(--muted-foreground);
     --radius: 0.625rem;
-    --sidebar: #fafafa;
-    --sidebar-foreground: #1b1d23;
-    --sidebar-primary: var(--brand);
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: var(--brand-soft);
-    --sidebar-accent-foreground: #157a6d;
-    --sidebar-border: #e7e8eb;
-    --sidebar-ring: #1e9a8a;
+    --sidebar: var(--card);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--accent-foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
 }
 
+@theme {
+  --shadow-card: 0 2px 4px rgb(32 33 56 / 2.5%), 0 4px 12px rgb(77 75 180 / 4%);
+  --shadow-summary: 0 2px 4px rgb(16 102 83 / 2.5%), 0 4px 12px rgb(16 102 83 / 4%);
+  --shadow-focus-card: 0 2px 6px rgb(77 75 180 / 4%), 0 8px 28px rgb(77 75 180 / 9%);
+
+  /* 말풍선 일러스트 전용 */
+  --color-chat-indigo: #9b9af9;
+  --color-chat-mint: #83e5c6;
+  --color-chat-ink: #25235f;
+  --color-chat-spark: #7776dd;
+
+  --color-progress-teal: #208873;
+
+  --animate-fill: filling 0.5s ease-out;
+  --animate-verdict: win1 0.5s ease-out;
+  --animate-rise: enter1 0.3s ease-out backwards;
+
+  @keyframes filling {
+    from { width: 0%; }
+  }
+
+  @keyframes win1 {
+    0% { transform: scale(0.78); opacity: 0.2; }
+    72% { transform: scale(1.04); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes enter1 {
+    from { transform: translateY(10px); opacity: 0.2; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+}
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-    }
+    @apply border-border outline-ring/50 tracking-[-0.025em];
+  }
   body {
     @apply bg-background text-foreground;
+    background-image:
+      radial-gradient(ellipse 62% 75% at top left, var(--background-lavender), transparent 97%),
+      radial-gradient(ellipse 55% 80% at top right, var(--background-mint), transparent 97%);
+    background-size: 100% 100svh;
+    background-repeat: no-repeat;
     /* 한글은 단어 중간에서 끊지 않고, 띄어쓰기 없이 긴 글은 넘치지 않게 끊습니다. */
     word-break: keep-all;
     overflow-wrap: break-word;
-    }
+  }
   /* 표는 좁은 화면에서 칸이 밀려나지 않게 단어 중간에서도 끊습니다. */
   [data-slot='table-container'] {
     word-break: normal;
-    }
+  }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
-    }
+  }
   html {
     @apply font-sans;
-    }
+  }
+}
+
+@utility personal-progress {
+  & [data-slot="progress-indicator"] {
+    background: linear-gradient(90deg, var(--progress), #4686cb, var(--color-progress-teal));
+  }
+
+  & [data-slot="progress-indicator"]::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 0;
+    translate: 50% -50%;
+    height: calc(100% + 2px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid var(--color-progress-teal);
+    background: var(--card);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--color-progress-teal) 55%, transparent);
+  }
+
+  & [data-state="complete"]::after {
+    animation: progress-pulse 0.65s ease-out 0.5s;
+  }
+}
+
+@keyframes progress-pulse {
+  50% {
+    scale: 1.25;
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-progress-teal) 16%, transparent);
+  }
+}
+
+@utility step-number {
+  @apply inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold;
+}
+
+@utility page-content {
+  @apply mt-4 sm:mt-6;
+}
+
+@utility card-surface {
+  @apply rounded-2xl bg-card shadow-card;
+}
+
+/* 홈의 두 카드가 나란히 보일 때 머리 높이를 맞추고 긴 제목은 줄바꿈합니다. */
+@utility today-card-header {
+  @apply flex items-center md:min-h-[58px];
+}
+
+/* 답을 쓰거나 채점하는 카드에만 테두리와 넓은 그림자를 씁니다. */
+@utility learning-card {
+  @apply min-w-0 rounded-3xl bg-card p-4 shadow-focus-card sm:p-6;
+  border: 1.5px solid var(--indigo-light);
+
+  &:focus-within {
+    border-color: var(--primary);
+  }
+
+  & .question-bubble {
+    font-size: 20px;
+  }
+}
+
+@utility question-bubble {
+  @apply flex items-start gap-2 rounded-[19px_19px_19px_3px] bg-mint-soft fill-mint px-3.5 py-3 text-[19px] leading-snug font-[750] text-foreground sm:gap-3 sm:p-5;
+}
+
+@utility input-bubble {
+  @apply rounded-[19px_19px_3px] border border-input bg-field px-3.5 py-3;
+}
+
+@utility pressable {
+  @media (prefers-reduced-motion: no-preference) {
+    @apply transition-transform duration-150 active:scale-[0.98];
+  }
+}
+
+@utility number-highlight {
+  @apply inline-block rounded-lg bg-brand-soft px-2 py-0.5 text-[17px] font-extrabold tabular-nums text-primary;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

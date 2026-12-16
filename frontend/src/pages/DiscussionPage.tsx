@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Clock, MessagesSquare, UsersRound } from 'lucide-react'
 import { Link } from 'react-router'
 import {
   completeMeeting,
@@ -18,6 +19,7 @@ import { toApiError } from '@/api/errors'
 import { fetchFirstAnswers } from '@/api/learning'
 import { fetchCurrentMeeting, type Meeting } from '@/api/meetings'
 import { useAuth } from '@/auth/authContext'
+import { ChatIllustration } from '@/components/ChatIllustration'
 import { FirstAnswersDialog } from '@/components/FirstAnswersDialog'
 import { PageHeader } from '@/components/PageHeader'
 import { RefreshControl } from '@/components/RefreshControl'
@@ -42,6 +44,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { formatDay, todayInSeoul } from '@/lib/date'
 import { useLoad } from '@/lib/useLoad'
+import { cn } from '@/lib/utils'
 
 const REASONS: Record<CandidateReason, { label: string; tone: 'caution' | 'wrong' }> = {
   CONFIDENT_WRONG: { label: '확신 오답', tone: 'caution' },
@@ -73,7 +76,7 @@ export function DiscussionPage() {
     return (
       <section>
         <PageHeader title="토론" />
-        <Empty title="아직 스터디가 없어요" description="스터디를 만들거나 초대 코드로 가입하면 토론을 볼 수 있어요." />
+        <Empty illustrated title="아직 스터디가 없어요" description="스터디를 만들거나 초대 코드로 가입하면 토론을 볼 수 있어요." />
       </section>
     )
   }
@@ -109,6 +112,7 @@ function CurrentDiscussion({ studyId, isLeader }: { studyId: number; isLeader: b
         {state.kind === 'error' && <ErrorState error={state.error} onRetry={retry} />}
         {state.kind === 'loaded' && (
           <Empty
+            illustrated
             title="진행 중인 모임이 없어요"
             description="모임이 진행 중일 때 안건을 정하고 토론 결과를 남길 수 있어요."
             action={
@@ -238,6 +242,7 @@ function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: Dis
   const shown = loaded?.meeting ?? meeting
   const gone = loaded?.gone ?? false
   const editable = isLeader && !completion && !gone
+  const blocker = editable && loaded && onCompleted ? completeBlocker(shown, loaded.data.agenda) : null
   const questionText = (questionId: number) =>
     loaded?.data.stats.find((stat) => stat.questionId === questionId)?.question ?? `문제 ${questionId}`
 
@@ -248,12 +253,13 @@ function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: Dis
         title="토론"
         action={
           editable && loaded && onCompleted ? (
-            <CompleteButton meeting={shown} agenda={loaded.data.agenda} onCompleted={onCompleted} />
+            <CompleteButton meeting={shown} agendaCount={loaded.data.agenda.length} blocker={blocker} onCompleted={onCompleted} />
           ) : undefined
         }
       />
       {loaded && (
-        <div className="flex flex-col items-end gap-1 pt-4">
+        <div className="page-content flex flex-col items-end gap-1">
+          {blocker && <p id="complete-blocker" className="text-sm text-muted-foreground">{blocker}</p>}
           <RefreshControl loadedAt={loaded.loadedAt} refreshing={refreshing} onRefresh={refresh} />
           {error !== null && (
             <p role="alert" className="text-sm font-semibold text-wrong">
@@ -273,7 +279,7 @@ function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: Dis
           }
         />
       ) : loaded ? (
-        <div className="flex flex-col gap-12 pt-4">
+        <div className="flex flex-col gap-8 pt-4">
           {completion && <CompletionSummary completion={completion} questionText={questionText} />}
           <AgendaSection
             meetingId={meetingId}
@@ -313,16 +319,17 @@ function completeBlocker(meeting: Meeting, agenda: AgendaItem[]): string | null 
 
 function CompleteButton({
   meeting,
-  agenda,
+  agendaCount,
+  blocker,
   onCompleted,
 }: {
   meeting: Meeting
-  agenda: AgendaItem[]
+  agendaCount: number
+  blocker: string | null
   onCompleted: (completion: MeetingCompletion) => void
 }) {
   const [completing, setCompleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const blocker = completeBlocker(meeting, agenda)
 
   const complete = async () => {
     setCompleting(true)
@@ -339,7 +346,7 @@ function CompleteButton({
     <div className="flex flex-row-reverse flex-wrap items-center gap-2 sm:shrink-0 sm:flex-col sm:items-end">
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button size="lg" disabled={blocker !== null || completing}>
+          <Button size="sm" className="px-3 text-sm" aria-describedby={blocker ? 'complete-blocker' : undefined} disabled={blocker !== null || completing}>
             {completing ? '완료하는 중...' : '모임 완료'}
           </Button>
         </AlertDialogTrigger>
@@ -347,7 +354,7 @@ function CompleteButton({
           <AlertDialogHeader>
             <AlertDialogTitle>모임을 완료할까요?</AlertDialogTitle>
             <AlertDialogDescription>
-              안건 {agenda.length}개의 결과로 모임을 마쳐요. 완료하면 안건과 결과를 바꿀 수 없고, 안건 문제의 공동 복습일이
+              안건 {agendaCount}개의 결과로 모임을 마쳐요. 완료하면 안건과 결과를 바꿀 수 없고, 안건 문제의 공동 복습일이
               당겨져요.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -357,7 +364,6 @@ function CompleteButton({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {blocker && <p className="text-sm text-muted-foreground">{blocker}</p>}
       {error && (
         <p role="alert" className="max-w-xs text-right text-sm font-semibold text-wrong">
           {error}
@@ -375,15 +381,25 @@ function CompletionSummary({
   questionText: (questionId: number) => string
 }) {
   return (
-    <section className="rounded-xl border p-5">
-      <h2 className="text-xl font-extrabold">모임을 완료했어요</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{dateTimeFormat.format(new Date(completion.completedAt))} 완료</p>
-      <h3 className="mt-5 font-bold">공동 복습이 당겨진 인원</h3>
-      <ul className="mt-2 divide-y border-y">
+    <section className="overflow-hidden card-surface">
+      <div className="flex flex-col items-center justify-between gap-3 bg-mint-soft px-5 py-6 text-center sm:flex-row-reverse sm:text-left">
+        <ChatIllustration complete className="w-56 max-w-full sm:mr-6" />
+        <div>
+          <h2 className="text-[21px] font-extrabold motion-safe:animate-rise sm:text-[28px]">모임을 완료했어요</h2>
+          <p className="mt-1 flex items-center justify-center gap-1.5 text-sm text-muted-foreground motion-safe:animate-rise motion-safe:[animation-delay:60ms] sm:justify-start">
+            <Clock aria-hidden="true" className="size-3.5" />
+            {dateTimeFormat.format(new Date(completion.completedAt))} 완료
+          </p>
+        </div>
+      </div>
+      <h3 className="mx-5 mt-5 text-lg font-extrabold motion-safe:animate-rise motion-safe:[animation-delay:120ms] sm:mx-9">공동 복습이 당겨진 인원</h3>
+      <ul className="mx-5 mt-2 divide-y border-t pb-4 motion-safe:animate-rise motion-safe:[animation-delay:180ms] sm:mx-9">
         {completion.rescheduled.map((item) => (
           <li key={item.questionId} className="flex items-start justify-between gap-4 py-3">
             <span className="font-semibold">{questionText(item.questionId)}</span>
-            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{item.affectedMembers}명</span>
+            <span className="number-highlight shrink-0">
+              <UsersRound aria-hidden="true" className="mr-1 inline size-4" />{item.affectedMembers}명
+            </span>
           </li>
         ))}
       </ul>
@@ -410,7 +426,7 @@ function AgendaSection({
     <section>
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="text-xl font-extrabold">안건</h2>
-        <p className="text-sm font-bold text-muted-foreground tabular-nums">{agenda.length}개</p>
+        <p className="number-highlight">{agenda.length}개</p>
       </div>
       {agenda.length === 0 ? (
         <Empty
@@ -418,7 +434,7 @@ function AgendaSection({
           description={editable ? '아래 안건 고르기에서 체크해 확정해 주세요.' : '스터디장이 안건을 확정하면 여기에 보여요.'}
         />
       ) : (
-        <ol className="mt-3 divide-y border-y">
+        <ol className="mt-3 space-y-3">
           {agenda.map((item) => (
             <AgendaRow
               key={item.questionId}
@@ -490,35 +506,50 @@ function AgendaRow({
   const saveNoConclusion = () => run(async () => onSaved(await saveAgendaResult(meetingId, item.questionId, { conclusion: NO_CONCLUSION })))
 
   return (
-    <li className="flex flex-col gap-3 py-5">
+    <li className="flex flex-col gap-3 card-surface p-4 sm:p-5">
       {/* 좁은 화면에서는 버튼 묶음을 문제 아래로 내려 문제 글이 좁아지지 않게 합니다. */}
       <div className="flex items-start justify-between gap-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-2">
-        <div>
-          <p className="font-semibold break-words whitespace-pre-wrap">{question}</p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground tabular-nums">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-3 text-lg font-extrabold">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-mint-soft text-mint">
+              <MessagesSquare aria-hidden="true" className="size-5" />
+            </span>
+            <span className="min-w-0 break-words whitespace-pre-wrap">{question}</span>
+          </p>
+          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] leading-6 text-muted-foreground tabular-nums sm:text-sm">
             <span>
-              확정 때 첫 풀이 {snapshot.firstAttempts}명 · 정답률 {rateText(snapshot.firstAttempts, snapshot.correctRate)} · 확신
-              오답 {snapshot.confidentWrong}명
+              확정 때 첫 풀이 <strong className="text-base text-primary">{snapshot.firstAttempts}명</strong> · 정답률{' '}
+              <strong className={cn('whitespace-nowrap text-base', snapshot.firstAttempts > 0 && 'text-mint')}>
+                {snapshot.firstAttempts > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="mr-1 inline-block size-4 rounded-full align-[-2px]"
+                    style={{ background: `conic-gradient(var(--mint-medium) ${snapshot.correctRate * 100}%, var(--border) 0)` }}
+                  />
+                )}
+                {rateText(snapshot.firstAttempts, snapshot.correctRate)}
+              </strong>{' '}
+              · 확신 오답 <strong className="text-base text-primary">{snapshot.confidentWrong}명</strong>
             </span>
             <Reasons reasons={snapshot.reasons} />
           </p>
-          <FirstAnswersDialog questionId={item.questionId} question={question} />
+          <FirstAnswersDialog source="discussion" questionId={item.questionId} question={question} />
         </div>
         {editable && !editing && (
           // 결과를 남기는 세 가지 방법을 한자리에 둡니다. 결과 적기가 기본이고, 나머지 둘은 결론이 없거나 다루지 못했을 때 씁니다.
-          <div className="flex shrink-0 flex-col items-end gap-1 max-sm:flex-row max-sm:flex-wrap max-sm:justify-end">
+          <div className="flex shrink-0 flex-col items-end gap-2 max-sm:flex-row max-sm:flex-wrap max-sm:justify-end">
             <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
               {result ? '결과 수정' : '결과 적기'}
             </Button>
             {!result && (
-              <div className="flex items-center">
-                <Button variant="ghost" size="sm" className="text-muted-foreground" disabled={busy} onClick={() => void saveNoConclusion()}>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button variant="outline" size="sm" className="border-border text-muted-foreground" disabled={busy} onClick={() => void saveNoConclusion()}>
                   결론 없음
                 </Button>
                 {onSkip && (
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="sm" className="text-muted-foreground" disabled={busy}>
+                      <Button variant="outline" size="sm" className="border-border text-muted-foreground" disabled={busy}>
                         토론 못 함
                       </Button>
                     </AlertDialogTrigger>
@@ -558,7 +589,7 @@ function AgendaRow({
           }}
         />
       ) : result ? (
-        <div className="flex flex-col gap-2 rounded-lg bg-muted/50 p-4">
+        <div className="flex flex-col gap-2 border-t px-4 py-3">
           <TextBlock label="결론">{result.conclusion}</TextBlock>
           {result.criterionChanged && (
             <div>
@@ -567,7 +598,7 @@ function AgendaRow({
           )}
         </div>
       ) : (
-        <StatusText tone="muted">토론 결과 없음</StatusText>
+        <div className="border-t pt-3"><StatusText tone="muted">토론 결과 없음</StatusText></div>
       )}
     </li>
   )
@@ -641,18 +672,18 @@ function ResultForm({
   const criterionId = `criterion-${questionId}`
   return (
     <form
-      className="flex flex-col gap-4 rounded-lg border p-4"
+      className="flex flex-col gap-4 rounded-lg bg-muted p-4"
       onSubmit={(event) => {
         event.preventDefault()
         void save(criterionBlank ? undefined : criterion)
       }}
     >
       <div className="flex flex-col gap-2">
-        <Label htmlFor={conclusionId}>결론</Label>
+        <Label className="text-base font-bold" htmlFor={conclusionId}>결론</Label>
         <Textarea id={conclusionId} value={conclusion} onChange={(event) => setConclusion(event.target.value)} />
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor={criterionId}>O 기준</Label>
+        <Label className="text-base font-bold" htmlFor={criterionId}>O 기준</Label>
         <p className="text-sm text-muted-foreground">
           고치면 저장할 때 이 문제의 O 기준이 바로 바뀌고, 그 뒤에 내는 풀이부터 새 기준을 써요.
         </p>
@@ -676,15 +707,15 @@ function ResultForm({
         </p>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>
+        <Button type="button" variant="outline" size="lg" onClick={onCancel} disabled={saving}>
           취소
         </Button>
         {criterionChanged && (
-          <Button type="button" variant="outline" disabled={saving || conclusionBlank} onClick={() => void save(undefined)}>
+          <Button type="button" variant="outline" size="lg" disabled={saving || conclusionBlank} onClick={() => void save(undefined)}>
             처음 기준으로 되돌리기
           </Button>
         )}
-        <Button type="submit" disabled={saving || conclusionBlank || current.kind === 'loading'}>
+        <Button type="submit" size="lg" disabled={saving || conclusionBlank || current.kind === 'loading'}>
           {saving ? '저장하는 중...' : '저장'}
         </Button>
       </div>
@@ -780,7 +811,7 @@ function SelectSection({
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h2 className="text-xl font-extrabold">{editable ? '안건 고르기' : '범위 문제 첫 풀이 통계'}</h2>
+        <h2 className="text-xl font-extrabold">{editable ? '안건 고르기' : '학습 범위 첫 풀이 통계'}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {editable ? '체크한 문제로 안건을 확정해요. ' : ''}
           토론 후보(첫 풀이 인원이 참여자의 절반 이상이면서 2명 이상인 문제)를 사유와 함께 위에 두었어요.
@@ -803,6 +834,7 @@ function SelectSection({
           <div className="flex items-center gap-3">
             <span className="text-sm font-bold text-muted-foreground tabular-nums">{selected.size}개 선택</span>
             <Button
+              size="lg"
               variant={unchanged ? 'outline' : 'default'}
               onClick={() => void confirm()}
               disabled={selected.size === 0 || confirming}
@@ -834,16 +866,16 @@ interface Selection {
 
 function QuestionTable({ rows, selection }: { rows: (QuestionStat & { reasons?: CandidateReason[] })[]; selection?: Selection }) {
   return (
-    <Table className="mt-2 text-base">
+    <Table containerClassName="mt-4" className="table-fixed text-base">
       <TableHeader>
         <TableRow>
-          {selection && <TableHead className="w-10" aria-label="안건 선택" />}
-          <TableHead>문제</TableHead>
-          <TableHead className="w-20 text-right">첫 풀이</TableHead>
-          <TableHead className="hidden w-20 text-right sm:table-cell">O / X</TableHead>
-          <TableHead className="w-20 text-right">정답률</TableHead>
-          <TableHead className="hidden w-20 text-right sm:table-cell">확신 오답</TableHead>
-          <TableHead className="hidden w-28 text-right sm:table-cell">후보 사유</TableHead>
+          {selection && <TableHead className="w-12" aria-label="안건 선택" />}
+          <TableHead className={selection ? undefined : 'pl-4 sm:pl-5'}>문제</TableHead>
+          <TableHead className="hidden w-20 text-right md:table-cell">첫 풀이</TableHead>
+          <TableHead className="hidden w-20 text-right md:table-cell">O / X</TableHead>
+          <TableHead className="hidden w-20 text-right md:table-cell">정답률</TableHead>
+          <TableHead className="hidden w-20 text-right md:table-cell">확신 오답</TableHead>
+          <TableHead className="hidden w-32 pr-5 text-right md:table-cell">후보 사유</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -851,9 +883,12 @@ function QuestionTable({ rows, selection }: { rows: (QuestionStat & { reasons?: 
           const checkboxId = `select-${row.questionId}`
           const locked = selection?.locked.has(row.questionId) ?? false
           return (
-            <TableRow key={row.questionId} className="h-14">
+            <TableRow
+              key={row.questionId}
+              className={cn('h-16', selection?.selected.has(row.questionId) && 'bg-accent text-primary outline -outline-offset-1 outline-primary hover:bg-accent')}
+            >
               {selection && (
-                <TableCell>
+                <TableCell className="pl-4 sm:pl-5">
                   <Checkbox
                     id={checkboxId}
                     checked={selection.selected.has(row.questionId)}
@@ -863,7 +898,7 @@ function QuestionTable({ rows, selection }: { rows: (QuestionStat & { reasons?: 
                   />
                 </TableCell>
               )}
-              <TableCell className="whitespace-normal">
+              <TableCell className={cn('py-4 pr-4 wrap-anywhere whitespace-normal', !selection && 'pl-4 sm:pl-5')}>
                 {selection ? (
                   <label htmlFor={checkboxId} className="font-semibold break-words">
                     {row.question}
@@ -871,25 +906,26 @@ function QuestionTable({ rows, selection }: { rows: (QuestionStat & { reasons?: 
                 ) : (
                   <span className="font-semibold break-words">{row.question}</span>
                 )}
-                {/* 좁은 화면에서는 후보 사유 칸을 숨기고 문제 아래에 붙여 문제 칸이 좁아지지 않게 합니다. */}
-                {row.reasons && (
-                  <span className="mt-1 flex sm:hidden">
-                    <Reasons reasons={row.reasons} candidate />
-                  </span>
-                )}
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground tabular-nums md:hidden">
+                  <span>첫 풀이 {row.firstAttempts}명</span>
+                  <span>정답률 {rateText(row.firstAttempts, row.correctRate)}</span>
+                  {row.reasons && <Reasons reasons={row.reasons} candidate />}
+                </div>
                 {locked && (
                   <p className="mt-1 text-sm text-muted-foreground">
                     O 기준을 바꾼 안건이라 뺄 수 없어요. 결과에서 처음 기준으로 되돌리면 뺄 수 있어요.
                   </p>
                 )}
               </TableCell>
-              <TableCell className="text-right tabular-nums">{row.firstAttempts}명</TableCell>
-              <TableCell className="hidden text-right tabular-nums sm:table-cell">
-                {row.oCount} / {row.xCount}
+              <TableCell className="hidden text-right tabular-nums md:table-cell">{row.firstAttempts}명</TableCell>
+              <TableCell className="hidden text-right tabular-nums md:table-cell">
+                <span className="text-correct">{row.oCount}</span> / <span className="text-wrong">{row.xCount}</span>
               </TableCell>
-              <TableCell className="text-right tabular-nums">{rateText(row.firstAttempts, row.correctRate)}</TableCell>
-              <TableCell className="hidden text-right tabular-nums sm:table-cell">{row.confidentWrong}명</TableCell>
-              <TableCell className="hidden text-right sm:table-cell">
+              <TableCell className={cn('hidden text-right tabular-nums md:table-cell', row.firstAttempts > 0 && 'font-bold text-mint')}>
+                {rateText(row.firstAttempts, row.correctRate)}
+              </TableCell>
+              <TableCell className="hidden text-right tabular-nums md:table-cell">{row.confidentWrong}명</TableCell>
+              <TableCell className="hidden pr-5 text-right md:table-cell">
                 {row.reasons && <Reasons reasons={row.reasons} candidate />}
               </TableCell>
             </TableRow>

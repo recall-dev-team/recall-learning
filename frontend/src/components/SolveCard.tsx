@@ -92,7 +92,7 @@ export function SolveCard(props: SolveCardProps) {
           <span className="shrink-0 rounded-lg bg-primary px-2.5 py-1 text-[13px] font-bold text-primary-foreground sm:text-sm">
             {heading}
           </span>
-          <p className="min-w-0 text-sm font-[650] break-words text-foreground sm:text-base">
+          <p className="min-w-0 text-sm font-semibold break-words text-foreground sm:text-base">
             {label}
           </p>
           {today && (

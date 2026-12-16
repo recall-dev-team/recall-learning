@@ -152,7 +152,7 @@ function MeetingBody({ meeting, isLeader }: { meeting: Meeting; isLeader: boolea
             <BookOpen aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mint" />
             <span>
               <strong className="text-foreground">학습 범위</strong>{' '}
-              {/* 문제집 상세에서 범위 문제를 다시 풀 수 있어 문제집 이름을 링크로 둡니다. */}
+              {/* 범위에 든 문제를 문제집 상세에서 볼 수 있게 문제집 이름을 링크로 둡니다. */}
               {meeting.problemSets.map((problemSet, index) => (
                 <Fragment key={problemSet.id}>
                   {index > 0 && ', '}
@@ -282,13 +282,10 @@ function Stages({ meeting, overview, isLeader }: { meeting: Meeting; overview: O
             {agenda.map((item) => (
               // 토론 완료는 말풍선 바로 오른쪽 아래에 붙여, 어느 안건의 상태인지 한눈에 보이게 합니다.
               <li key={item.questionId} className="flex items-end gap-1.5">
-                {/* 토론 전에 안건 문제를 다시 풀어 볼 수 있게 풀기 화면으로 갑니다. 다시 풀어도 첫 풀이 통계는 바뀌지 않습니다. */}
-                <Link
-                  to={`/questions/${item.questionId}`}
-                  className="rounded-lg bg-mint-soft px-3 py-2 font-semibold break-keep text-mint transition-colors hover:bg-mint-soft/60 hover:underline hover:underline-offset-4"
-                >
+                {/* 풀기 화면으로 잇지 않습니다. 예정일 전에 다시 풀어 O를 받으면 복습 단계가 올라가기 때문입니다. */}
+                <span className="rounded-lg bg-mint-soft px-3 py-2 font-semibold break-keep text-mint">
                   {questionText.get(item.questionId) ?? `문제 ${item.questionId}`}
-                </Link>
+                </span>
                 {item.result && <span className="shrink-0 pb-0.5 text-xs font-bold text-muted-foreground">토론 완료</span>}
               </li>
             ))}

@@ -43,6 +43,30 @@ export async function fetchProblemSet(setId: number): Promise<ProblemSetDetail> 
   return response.data
 }
 
+/** 문제 id로 찾는 질문과 문제집 안 번호. */
+export interface QuestionInfo {
+  question: string
+  problemSetTitle: string
+  order: number
+}
+
+/**
+ * 스터디에서 모임 범위에 쓰인 문제집의 질문을 문제 id로 찾을 수 있게 모읍니다.
+ * 오늘의 학습 응답에는 질문이 없어서, 목록이 어떤 문제인지 보이도록 문제집 상세를 함께 받습니다.
+ * 오늘의 학습에 나오는 문제는 모두 범위에 든 문제라 `inUse`인 문제집만 받습니다.
+ */
+export async function fetchQuestionIndex(studyId: number): Promise<Map<number, QuestionInfo>> {
+  const summaries = await fetchProblemSets(studyId)
+  const details = await Promise.all(summaries.filter((set) => set.inUse).map((set) => fetchProblemSet(set.id)))
+  const index = new Map<number, QuestionInfo>()
+  for (const set of details) {
+    for (const item of set.questions) {
+      index.set(item.id, { question: item.question, problemSetTitle: set.title, order: item.order })
+    }
+  }
+  return index
+}
+
 export async function fetchProblemSetGuide(): Promise<ProblemSetGuide> {
   const response = await api.get<ProblemSetGuide>('/api/guides/problem-set')
   return response.data

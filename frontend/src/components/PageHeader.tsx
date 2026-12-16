@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { ChatIllustration } from '@/components/ChatIllustration'
+import { cn } from '@/lib/utils'
 
 interface PageHeaderProps {
   title: string
@@ -6,18 +8,26 @@ interface PageHeaderProps {
   eyebrow?: ReactNode
   /** 오른쪽 주요 버튼. 화면마다 하나만 둡니다. */
   action?: ReactNode
+  illustrated?: boolean
 }
 
-/** 화면 제목 줄. 제목 아래 굵은 선으로 본문과 나눕니다. */
-export function PageHeader({ title, eyebrow, action }: PageHeaderProps) {
+/** 보조 문구가 없어도 한 줄을 확보해 제목과 본문 시작 위치를 맞춥니다. 긴 문구는 줄바꿈합니다. */
+export function PageHeader({ title, eyebrow, action, illustrated }: PageHeaderProps) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-foreground pb-6">
-      <div>
-        {eyebrow && <p className="mb-2 text-sm font-bold text-primary">{eyebrow}</p>}
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
-      </div>
-      {/* 좁아서 한 줄에 안 들어가면 제목 아래로 내려갑니다. */}
-      {action && <div className="ml-auto">{action}</div>}
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(1.25rem,auto)_auto] items-center gap-y-1 pb-4 sm:gap-y-2 sm:pb-6">
+      {eyebrow && (
+        <div className={cn(
+          'text-[13px] leading-5 font-semibold wrap-anywhere break-keep text-primary sm:text-sm',
+          !illustrated && 'col-span-full',
+        )}>
+          {eyebrow}
+        </div>
+      )}
+      <h1 className="col-start-1 row-start-2 text-[27px] leading-9 font-extrabold wrap-anywhere break-keep sm:text-[32px] sm:leading-10">
+        {title}
+      </h1>
+      {illustrated && <ChatIllustration className="col-start-2 row-span-2 row-start-1 ml-3 w-24 sm:mr-4 sm:w-[154px]" />}
+      {action && <div className="col-start-2 row-start-2 -my-0.5 ml-3 sm:my-0">{action}</div>}
     </div>
   )
 }

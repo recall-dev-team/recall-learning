@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { GOOGLE_LOGIN_URL } from '@/api/auth'
 import { toApiError } from '@/api/errors'
 import { useAuth } from '@/auth/authContext'
+import { ChatIllustration } from '@/components/ChatIllustration'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -44,10 +45,10 @@ export function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center px-6">
-      <img src="/logo.png" alt="" className="mb-6 size-14 rounded-2xl" />
-      <h1 className="text-4xl font-extrabold tracking-tight">recall</h1>
-      <p className="mt-3 mb-10 text-muted-foreground">
+    <main className="flex min-h-svh flex-col justify-center px-[max(1.5rem,calc((100%-21rem)/2))] py-8 text-center">
+      <ChatIllustration className="mx-auto mb-5 w-64 max-w-full motion-safe:animate-rise" />
+      <h1 className="text-[43px] leading-none font-extrabold tracking-tight motion-safe:animate-rise motion-safe:[animation-delay:60ms]">recall</h1>
+      <p className="mt-4 mb-8 leading-7 font-medium text-muted-foreground motion-safe:animate-rise motion-safe:[animation-delay:120ms]">
         풀고, 잊기 전에 다시 꺼내고,
         <br />
         모임에서 같이 고쳐요.
@@ -55,19 +56,19 @@ export function LoginPage() {
 
       {searchParams.has('error') && (
         <p role="alert" className="mb-4 text-sm font-bold text-wrong">
-          로그인하지 못했습니다. 다시 시도해 주세요.
+          로그인하지 못했어요. 다시 시도해 주세요.
         </p>
       )}
       {restoring ? (
         <p className="py-3 text-sm text-muted-foreground">로그인 상태를 확인하는 중...</p>
       ) : (
-        <Button asChild size="lg" className="h-12 text-base font-bold">
+        <Button asChild size="lg" className="h-12 text-base motion-safe:animate-rise motion-safe:[animation-delay:180ms]">
           <a href={GOOGLE_LOGIN_URL}>Google로 로그인</a>
         </Button>
       )}
 
       {import.meta.env.DEV && (
-        <section className="mt-10">
+        <section className="mt-10 motion-safe:animate-rise motion-safe:[animation-delay:240ms]">
           <Separator className="mb-6" />
           <form
             className="flex items-end gap-2"
@@ -88,7 +89,7 @@ export function LoginPage() {
                 onChange={(event) => setDevUserId(event.target.value)}
               />
             </div>
-            <Button type="submit" variant="outline" className="flex-1" disabled={restoring}>
+            <Button type="submit" variant="outline" className="h-auto flex-1 py-3 text-base md:text-sm" disabled={restoring}>
               개발용 로그인
             </Button>
           </form>

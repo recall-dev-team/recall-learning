@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
+import { Upload } from 'lucide-react'
 import { Link } from 'react-router'
 import { fetchProblemSets, type ProblemSetSummary } from '@/api/problemSets'
 import { useAuth } from '@/auth/authContext'
 import { PageHeader } from '@/components/PageHeader'
 import { StatusText } from '@/components/StatusText'
 import { Empty, ErrorState, Loading } from '@/components/StatusView'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
@@ -14,11 +16,16 @@ type LoadState =
   | { kind: 'loaded'; problemSets: ProblemSetSummary[] }
 
 // 하루의 기준이 한국 시간이므로 브라우저 시간대와 상관없이 한국 날짜로 보여 줍니다.
-const dateFormat = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', timeZone: 'Asia/Seoul' })
+const dateFormat = new Intl.DateTimeFormat('en-CA', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  timeZone: 'Asia/Seoul',
+})
 
 /**
  * 문제집 보관함. 다른 화면이 따라 만들 기준 화면입니다: 제목 줄(PageHeader), 불러오는 중·빈 목록·오류(StatusView),
- * 표(components/ui/table), 상태 글씨(StatusText)만으로 만듭니다.
+ * 표(components/ui/table), 상태 표시(StatusText, Badge)를 사용합니다.
  */
 export function ProblemSetsPage() {
   const { me } = useAuth()
@@ -55,7 +62,7 @@ export function ProblemSetsPage() {
         action={studyId !== undefined && <UploadButton />}
       />
       {studyId === undefined ? (
-        <Empty title="아직 스터디가 없어요" description="스터디를 만들거나 초대 코드로 가입하면 문제집을 볼 수 있어요." />
+        <Empty illustrated title="아직 스터디가 없어요" description="스터디를 만들거나 초대 코드로 가입하면 문제집을 볼 수 있어요." />
       ) : (
         <ProblemSetList state={state} onRetry={retry} />
       )}
@@ -71,34 +78,46 @@ function ProblemSetList({ state, onRetry }: { state: LoadState; onRetry: () => v
     return <ErrorState error={state.error} onRetry={onRetry} />
   }
   if (state.problemSets.length === 0) {
-    return <Empty title="아직 올린 문제집이 없어요" description="문제집을 올리면 여기에 모여요." action={<UploadButton />} />
+    return <Empty illustrated title="아직 올린 문제집이 없어요" description="문제집을 올리면 여기에 모여요." action={<UploadButton />} />
   }
   return (
-    <Table className="mt-2 text-base">
+    <Table containerClassName="page-content" className="table-fixed text-base">
       <TableHeader>
         <TableRow>
-          <TableHead>제목</TableHead>
-          <TableHead className="hidden w-32 sm:table-cell">올린 사람</TableHead>
-          <TableHead className="w-20 text-right">문제</TableHead>
-          <TableHead className="w-24 text-right">상태</TableHead>
-          <TableHead className="hidden w-20 text-right sm:table-cell">올린 날</TableHead>
+          <TableHead className="pl-4 sm:pl-6">제목</TableHead>
+          <TableHead className="hidden w-28 text-center sm:table-cell lg:w-40">올린 사람</TableHead>
+          <TableHead className="w-14 text-center sm:w-16 lg:w-24">문제</TableHead>
+          <TableHead className="w-20 text-center lg:w-28">상태</TableHead>
+          <TableHead className="hidden w-32 text-center sm:table-cell lg:w-38">올린 날</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {state.problemSets.map((problemSet) => (
-          <TableRow key={problemSet.id} className="h-14">
-            <TableCell className="font-semibold whitespace-normal">
-              <Link to={`/problem-sets/${problemSet.id}`} className="hover:text-primary hover:underline">
-                {problemSet.title}
+          <TableRow key={problemSet.id} className="group h-16">
+            <TableCell className="pl-4 font-semibold whitespace-normal sm:pl-6">
+              <Link to={`/problem-sets/${problemSet.id}`} className="flex items-center gap-2 hover:text-primary hover:underline">
+                <svg aria-hidden="true" viewBox="0 0 25 33" className="w-[25px] shrink-0 fill-primary group-even:fill-mint">
+                  <rect width="25" height="33" rx="2" />
+                  <path d="M4 9h13M4 13h9" className="stroke-card" strokeWidth="1.5" />
+                </svg>
+                <span className="min-w-0 wrap-break-word break-keep">{problemSet.title}</span>
               </Link>
             </TableCell>
-            <TableCell className="hidden text-muted-foreground sm:table-cell">{problemSet.uploaderNickname}</TableCell>
-            <TableCell className="text-right tabular-nums">{problemSet.questionCount}</TableCell>
-            <TableCell className="text-right">
-              {problemSet.inUse ? <StatusText tone="brand">사용 중</StatusText> : <StatusText tone="muted">대기</StatusText>}
+            <TableCell className="hidden text-center wrap-anywhere whitespace-normal text-muted-foreground sm:table-cell">
+              {problemSet.uploaderNickname}
             </TableCell>
-            <TableCell className="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
-              {dateFormat.format(new Date(problemSet.createdAt))}
+            <TableCell className="text-center tabular-nums">{problemSet.questionCount}</TableCell>
+            <TableCell className="text-center">
+              {problemSet.inUse ? (
+                <Badge variant="secondary" className="h-6 border-mint-border bg-mint-soft px-1.5 text-sm font-bold text-mint">
+                  사용됨
+                </Badge>
+              ) : (
+                <StatusText tone="muted">대기</StatusText>
+              )}
+            </TableCell>
+            <TableCell className="hidden text-center text-muted-foreground tabular-nums sm:table-cell">
+              {dateFormat.format(new Date(problemSet.createdAt)).replaceAll('-', '.')}
             </TableCell>
           </TableRow>
         ))}
@@ -109,8 +128,8 @@ function ProblemSetList({ state, onRetry }: { state: LoadState; onRetry: () => v
 
 function UploadButton() {
   return (
-    <Button asChild>
-      <Link to="/problem-sets/new">문제집 올리기</Link>
+    <Button asChild size="sm" className="px-3 text-sm">
+      <Link to="/problem-sets/new"><Upload aria-hidden="true" />문제집 올리기</Link>
     </Button>
   )
 }

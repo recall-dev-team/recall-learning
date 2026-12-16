@@ -45,7 +45,13 @@ interface TodayCardProps {
   onNext: () => Promise<void>
 }
 
-type SolveCardProps = TodayCardProps | { questionId: number } | { attemptId: number }
+interface QuestionCardProps {
+  questionId: number
+  /** 답을 내 풀이가 저장됐을 때. 개별 풀이 화면은 이때 주소를 그 풀이로 바꿔, 새로고침하거나 돌아와도 같은 풀이를 보여 줍니다. */
+  onAttemptSaved?: (attemptId: number) => void
+}
+
+type SolveCardProps = TodayCardProps | QuestionCardProps | { attemptId: number }
 
 async function loadSavedAttempt(attemptId: number) {
   const attempt = await fetchAttempt(attemptId)
@@ -78,6 +84,7 @@ export function SolveCard(props: SolveCardProps) {
   const typeLabel = state.kind === 'loaded' && (state.data.type === 'NEW' ? '새 학습' : '복습')
   const label = target ? (target.kind === 'attempt' ? '채점 전 풀이' : target.label) : typeLabel
   const cardRef = useRef<HTMLElement>(null)
+  const onAttemptSaved = 'onAttemptSaved' in props ? props.onAttemptSaved : undefined
 
   /** 카드가 화면 위쪽에 오게 합니다. 키보드가 올라오거나 정답이 나와 카드가 길어져도 버튼이 가려지지 않게 하려는 것입니다. */
   const showCard = useCallback(() => {
@@ -116,7 +123,10 @@ export function SolveCard(props: SolveCardProps) {
             question={state.data.question}
             initialAttempt={state.data.attempt}
             onFocus={showCard}
-            onSubmitted={showCard}
+            onSubmitted={(attemptId) => {
+              showCard()
+              onAttemptSaved?.(attemptId)
+            }}
             today={today}
           />
         )}
@@ -131,8 +141,8 @@ interface CardBodyProps {
   initialAttempt: Attempt | null
   /** 답 입력칸을 눌렀을 때. */
   onFocus: () => void
-  /** 제출해 정답이 나왔을 때. */
-  onSubmitted: () => void
+  /** 제출해 정답이 나왔을 때. 이미 낸 채점 전 풀이로 이어 갈 때도 부릅니다. */
+  onSubmitted: (attemptId: number) => void
   today?: TodayCardProps
 }
 
@@ -170,7 +180,7 @@ function CardBody({
         status: 'SUBMITTED',
         result: null,
       })
-      onSubmitted()
+      onSubmitted(submitted.attemptId)
     } catch (caught) {
       const apiError = toApiError(caught)
       // 이미 낸 채점 전 풀이가 있으면 그 풀이의 채점으로 이어 갑니다.
@@ -178,7 +188,7 @@ function CardBody({
       if (apiError.code === 'ATTEMPT_IN_PROGRESS' && openAttempt?.attemptId !== undefined) {
         try {
           setAttempt(await fetchAttempt(openAttempt.attemptId))
-          onSubmitted()
+          onSubmitted(openAttempt.attemptId)
         } catch (inner) {
           setError(toApiError(inner).message)
         }

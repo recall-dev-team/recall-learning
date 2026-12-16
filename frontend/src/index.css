@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* 모든 기기에서 같은 글꼴로 보이게 합니다. 글자 범위별로 나뉜 파일이라 화면에 나온 글자의 파일만 받습니다. */
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
 /* 다크 모드는 쓰지 않습니다. 부품의 dark: 스타일이 OS 설정으로 켜지지 않도록 .dark 클래스에만 묶어 둡니다. */
 @custom-variant dark (&:is(.dark *));

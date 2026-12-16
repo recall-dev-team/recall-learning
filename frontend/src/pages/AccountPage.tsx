@@ -69,9 +69,7 @@ function Item({ label, icon: Icon, children, mint }: ItemProps) {
   return (
     <div className="flex items-center justify-between gap-4 py-3">
       <dt className="flex shrink-0 items-center gap-2 text-sm font-medium text-muted-foreground">
-        <span className={cn('grid size-[38px] place-items-center rounded-full', mint ? 'bg-mint-soft text-mint' : 'bg-accent text-primary')}>
-          <Icon aria-hidden="true" className="size-4" />
-        </span>
+        <Icon aria-hidden="true" className={cn('size-5', mint ? 'text-mint' : 'text-primary')} />
         {label}
       </dt>
       <dd className="min-w-0 text-right font-bold break-words">{children}</dd>

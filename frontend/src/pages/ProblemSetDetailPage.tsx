@@ -92,7 +92,7 @@ function Detail({ problemSet, inUse }: { problemSet: ProblemSetDetail; inUse: bo
         eyebrow={
           <div className="flex flex-wrap items-center gap-x-3">
             <BackToProblemSets />
-            <span className="text-muted-foreground">{problemSet.uploaderNickname} · 문제 {problemSet.questions.length}개</span>
+            <span className="text-muted-foreground">{problemSet.uploaderNickname}<span className="ml-3">문제 {problemSet.questions.length}개</span></span>
           </div>
         }
         title={problemSet.title}

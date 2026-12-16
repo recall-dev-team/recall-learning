@@ -37,6 +37,7 @@
     --color-progress-track: var(--progress-track);
     --color-menu-icon: var(--menu-icon);
     --color-field: var(--field);
+    --color-field-border: var(--field-border);
     --color-review: var(--review);
     --color-review-soft: var(--review-soft);
     --color-correct: var(--correct);
@@ -93,17 +94,17 @@
     --review: var(--primary);
     --review-soft: var(--brand-soft);
     /* 오늘의 학습 목록 아이콘에만 쓰는 보조색. 복습 글자는 인디고를 유지합니다. */
-    --review-icon: #7551a8;
-    --review-icon-soft: #f1eafe;
-    --ungraded-icon: #52617a;
-    --ungraded-icon-soft: #eaf0f7;
-    --mint: #106653;           /* 질문과 채점 기준, 학습 진행, 이월, 토론 주제 */
-    --mint-soft: #dcf8ee;
+    --review-icon: var(--primary);
+    --review-icon-soft: var(--brand-soft);
+    --ungraded-icon: var(--muted-foreground);
+    --ungraded-icon-soft: var(--muted);
+    --mint: var(--primary);    /* 질문 마크, 채점 기준, 학습 진행, 이월, 토론 주제(색 줄임: 인디고) */
+    --mint-soft: var(--brand-soft);
     --mint-medium: #42bc99;    /* 정답률 그래프 채움 전용 */
-    --mint-border: #9addc9;
-    --correct: var(--mint);
-    --correct-soft: var(--mint-soft);
-    --correct-border: var(--mint-border);
+    --mint-border: var(--indigo-light);
+    --correct: #106653;        /* 민트는 맞음·완료에만 */
+    --correct-soft: #dcf8ee;
+    --correct-border: #9addc9;
     --correct-hover: #c3f1e1;
     --wrong: #b73a34;          /* X, 기한 지남, 오류 */
     --wrong-soft: #fbeceb;
@@ -112,25 +113,24 @@
     --caution: #955e12;        /* 확신 오답 */
     --caution-soft: #faf1e2;
     /* 제출 전 확신도는 살구색과 인디고로 구분한다. */
-    --unsure: #915512;
-    --unsure-soft: #fff2df;
-    --unsure-border: #ebc48a;
-    --unsure-hover: #ffe6c2;
+    --unsure: var(--primary);     /* 색 줄임: 애매해요도 인디고. 흰 면 + 인디고 글자, 확신해요는 연한 인디고 면 */
+    --unsure-soft: #ffffff;
+    --unsure-border: var(--input);
+    --unsure-hover: var(--brand-soft);
     --confident-hover: #e2e0ff;
-    --unsure-disabled: #957e64;
-    --unsure-disabled-bg: #fcf8f2;
-    --unsure-disabled-border: #ede3d5;
+    --unsure-disabled: #8583aa;
+    --unsure-disabled-bg: #f7f7fd;
+    --unsure-disabled-border: #e0dff3;
     --confident-disabled: #8583aa;
     --confident-disabled-bg: #f7f7fd;
     --confident-disabled-border: #e0dff3;
     --progress: #6968d5;
     --progress-track: #e5e5fc;
+    --progress-mid: #4686cb;
     --indigo-light: #cccbfc;
     --menu-icon: var(--indigo-light);
 
     --background: #f7f8fe;
-    --background-lavender: rgb(227 226 255 / 80%);
-    --background-mint: rgb(214 248 239 / 80%);
     --foreground: #202138;
     --card: #ffffff;
     --card-foreground: var(--foreground);
@@ -146,8 +146,9 @@
     --accent-foreground: var(--primary);
     --destructive: var(--wrong);
     --border: #e3e5f0;
-    --input: #a8a8ed;
-    --field: #f8f8ff;
+    --input: #7473cf;
+    --field: #fafbfd;          /* 입력 칸 바탕: 아주 연한 회색 */
+    --field-border: #868ba0;   /* 입력 칸 테두리: 회색, 바탕 위 대비 3.26:1 */
     --ring: var(--primary);
     --chart-1: var(--primary);
     --chart-2: var(--mint);
@@ -167,7 +168,7 @@
 
 @theme {
   --shadow-card: 0 2px 4px rgb(32 33 56 / 2.5%), 0 4px 12px rgb(77 75 180 / 4%);
-  --shadow-summary: 0 2px 4px rgb(16 102 83 / 2.5%), 0 4px 12px rgb(16 102 83 / 4%);
+  --shadow-summary: 0 2px 4px rgb(32 33 56 / 2.5%), 0 4px 12px rgb(77 75 180 / 4%);
   --shadow-focus-card: 0 2px 6px rgb(77 75 180 / 4%), 0 8px 28px rgb(77 75 180 / 9%);
 
   /* 말풍선 일러스트 전용 */
@@ -179,11 +180,16 @@
   --color-progress-teal: #208873;
 
   --animate-fill: filling 0.5s ease-out;
+  --animate-knob: knob-in 0.5s ease-out;
   --animate-verdict: win1 0.5s ease-out;
   --animate-rise: enter1 0.3s ease-out backwards;
 
   @keyframes filling {
-    from { width: 0%; }
+    from { transform: scaleX(0); }
+  }
+
+  @keyframes knob-in {
+    from { transform: translateX(-100%); }
   }
 
   @keyframes win1 {
@@ -204,11 +210,6 @@
   }
   body {
     @apply bg-background text-foreground;
-    background-image:
-      radial-gradient(ellipse 62% 75% at top left, var(--background-lavender), transparent 97%),
-      radial-gradient(ellipse 55% 80% at top right, var(--background-mint), transparent 97%);
-    background-size: 100% 100svh;
-    background-repeat: no-repeat;
     /* 한글은 단어 중간에서 끊지 않고, 띄어쓰기 없이 긴 글은 넘치지 않게 끊습니다. */
     word-break: keep-all;
     overflow-wrap: break-word;
@@ -227,10 +228,10 @@
 
 @utility personal-progress {
   & [data-slot="progress-indicator"] {
-    background: linear-gradient(90deg, var(--progress), #4686cb, var(--color-progress-teal));
+    background: linear-gradient(90deg, var(--progress), var(--progress-mid), var(--color-progress-teal));
   }
 
-  & [data-slot="progress-indicator"]::after {
+  & [data-slot="progress-knob"]::after {
     content: "";
     position: absolute;
     top: 50%;
@@ -244,7 +245,7 @@
     box-shadow: 0 0 10px color-mix(in srgb, var(--color-progress-teal) 55%, transparent);
   }
 
-  & [data-state="complete"]::after {
+  & [data-slot="progress-knob"][data-state="complete"]::after {
     animation: progress-pulse 0.65s ease-out 0.5s;
   }
 }
@@ -288,11 +289,11 @@
 }
 
 @utility question-bubble {
-  @apply flex items-start gap-2 rounded-[19px_19px_19px_3px] bg-mint-soft fill-mint px-3.5 py-3 text-[19px] leading-snug font-[750] text-foreground sm:gap-3 sm:p-5;
+  @apply flex items-start gap-2 fill-mint py-3 text-[19px] leading-snug font-[750] text-foreground sm:gap-3 sm:py-5;
 }
 
 @utility input-bubble {
-  @apply rounded-[19px_19px_3px] border border-input bg-field px-3.5 py-3;
+  @apply rounded-[19px_19px_3px] border border-field-border bg-field px-3.5 py-3;
 }
 
 @utility pressable {

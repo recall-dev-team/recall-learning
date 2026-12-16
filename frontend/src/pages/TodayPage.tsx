@@ -7,7 +7,6 @@ import { useAuth } from '@/auth/authContext'
 import { PageHeader } from '@/components/PageHeader'
 import { SolveCard, type SolveTarget } from '@/components/SolveCard'
 import { Empty, ErrorState, Loading } from '@/components/StatusView'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { formatDay } from '@/lib/date'
@@ -56,7 +55,8 @@ function Today({ studyName }: { studyName: string }) {
         eyebrow={
           <>
             <CalendarDays aria-hidden="true" className="mr-1.5 inline size-3.5 align-[-2px]" />
-            {state.kind === 'loaded' ? `${studyName} · ${formatDay(state.data.date)}` : studyName}
+            {studyName}
+            {state.kind === 'loaded' && <span className="ml-3 font-medium text-muted-foreground">{formatDay(state.data.date)}</span>}
           </>
         }
         title="오늘의 학습"
@@ -84,7 +84,7 @@ function buildQueue(today: TodayLearning, doneIds: number[]): SolveTarget[] {
     add({ kind: 'question', questionId: item.questionId, label: `${item.problemSetTitle} ${item.order}번` })
   }
   for (const item of today.carryOver.items) {
-    add({ kind: 'question', questionId: item.questionId, label: `이월 · ${item.problemSetTitle}` })
+    add({ kind: 'question', questionId: item.questionId, label: `이월 ${item.problemSetTitle}` })
   }
   for (const item of today.review.items) {
     add({ kind: 'question', questionId: item.questionId, label: '복습' })
@@ -219,7 +219,7 @@ function TodayLists({ initial }: { initial: TodayLearning }) {
 
         <div className="card-surface divide-y divide-border px-5">
           {nextUnfinished.length > 0 && (
-            <Block title="채점 전 풀이" count={nextUnfinished.length}>
+            <Block title="채점 전 풀이">
               <Rows>
                 {nextUnfinished.map((item, index) => (
                   <Row
@@ -235,7 +235,7 @@ function TodayLists({ initial }: { initial: TodayLearning }) {
           )}
 
           {meeting && newLearning && (
-            <Block title="남은 새 학습" count={nextNew.length}>
+            <Block title="남은 새 학습">
               {nextNew.length > 0 ? (
                 <Rows>
                   {nextNew.map((item) => (
@@ -270,20 +270,19 @@ function TodayLists({ initial }: { initial: TodayLearning }) {
 
           <Block
             title="이월"
-            count={nextCarry.length}
             note={
               carryOver.remaining > carryOver.items.length ? `전체 ${carryOver.remaining}개 중 일부만 보여 드려요.` : undefined
             }
           >
             {nextCarry.length > 0 ? (
               <Rows>
-                {nextCarry.map((item, index) => (
+                {nextCarry.map((item) => (
                   <Row
                     key={item.questionId}
                     to={`/questions/${item.questionId}`}
-                    label={`이월 ${index + 1}`}
+                    label={item.problemSetTitle}
                     kind="carryOver"
-                    detail={`${item.problemSetTitle} · ${item.meetingTitle}`}
+                    detail={`${item.meetingTitle}에서 넘어왔어요`}
                     action="풀기"
                   />
                 ))}
@@ -295,19 +294,18 @@ function TodayLists({ initial }: { initial: TodayLearning }) {
 
           <Block
             title="복습"
-            count={nextReview.length}
             note={review.dueCount > review.items.length ? `전체 ${review.dueCount}개 중 일부만 보여 드려요.` : undefined}
           >
             {nextReview.length > 0 ? (
               <Rows>
-                {nextReview.map((item, index) => (
+                {nextReview.map((item) => (
                   <Row
                     key={item.questionId}
                     to={`/questions/${item.questionId}`}
-                    label={`복습 ${index + 1}`}
+                    label={REVIEW_REASONS[item.reason].label}
+                    labelClassName={REVIEW_REASONS[item.reason].color}
                     kind="review"
                     detail={`예정일 ${formatDay(item.dueDate)}`}
-                    status={<ReviewReasonBadge reason={item.reason} />}
                     action="풀기"
                   />
                 ))}
@@ -328,13 +326,13 @@ function Summary({ today }: { today: TodayLearning }) {
   const recommended = newLearning?.recommendedToday ?? null
 
   return (
-    <aside className="overflow-hidden rounded-2xl border border-mint-border bg-card px-4 pb-2 shadow-summary md:col-start-2 md:row-start-1 md:self-start md:px-5 md:pb-5">
+    <aside className="overflow-hidden rounded-2xl border border-correct-border bg-card px-4 pb-2 shadow-summary md:col-start-2 md:row-start-1 md:self-start md:px-5 md:pb-5">
       {meeting && newLearning ? (
         <>
-          <header className="today-card-header -mx-4 flex-wrap justify-between gap-x-2 gap-y-1 bg-mint-soft px-4 py-1.5 text-sm text-muted-foreground md:-mx-5 md:px-5 md:py-3">
+          <header className="today-card-header -mx-4 flex-wrap justify-between gap-x-2 gap-y-1 bg-correct-soft px-4 py-1.5 text-sm text-muted-foreground md:-mx-5 md:px-5 md:py-3">
             <p className="font-semibold">
               {meeting.title}까지{' '}
-              <strong className={cn('text-xl font-extrabold tabular-nums', meeting.daysLeft < 0 ? 'text-wrong' : 'text-mint')}>
+              <strong className={cn('text-xl font-extrabold tabular-nums', meeting.daysLeft < 0 ? 'text-wrong' : 'text-correct')}>
                 {daysLeftBig(meeting.daysLeft)}
               </strong>
             </p>
@@ -344,7 +342,7 @@ function Summary({ today }: { today: TodayLearning }) {
             <div className="mt-2 flex flex-col gap-1.5 md:mt-3 md:gap-2.5">
               <p className="flex items-center justify-between gap-2 text-lg font-extrabold tabular-nums">
                 오늘 새 학습
-                <span className="rounded-lg bg-mint px-2.5 py-0.5 text-sm text-primary-foreground">
+                <span className="rounded-lg bg-correct px-2.5 py-0.5 text-sm text-primary-foreground">
                   <strong className="text-xl font-extrabold">{newLearning.doneToday}</strong> / {recommended}
                 </span>
               </p>
@@ -354,7 +352,7 @@ function Summary({ today }: { today: TodayLearning }) {
         </>
       ) : (
         <div className="flex flex-col gap-2">
-          <p className="today-card-header -mx-4 bg-mint-soft px-4 py-2 font-bold md:-mx-5 md:px-5">진행 중인 모임이 없어요.</p>
+          <p className="today-card-header -mx-4 bg-correct-soft px-4 py-2 font-bold md:-mx-5 md:px-5">진행 중인 모임이 없어요.</p>
           <Button asChild variant="outline" size="sm">
             <Link className="self-start" to="/meeting">모임 보기</Link>
           </Button>
@@ -387,40 +385,23 @@ function daysLeftBig(daysLeft: number) {
   return daysLeft === 0 ? '오늘' : '지났어요'
 }
 
-const REVIEW_BADGES = {
-  CONFIDENT_WRONG: { label: '확신 오답', colors: 'bg-caution-soft text-caution' },
-  OVERDUE: { label: '기한 지남', colors: 'bg-wrong-soft text-wrong' },
-  DUE_TODAY: { label: '오늘 복습', colors: 'bg-review-soft text-review' },
-}
-
-function ReviewReasonBadge({ reason }: { reason: TodayLearning['review']['items'][number]['reason'] }) {
-  const { label, colors } = REVIEW_BADGES[reason]
-  return (
-    <Badge className={cn('h-auto rounded-md border-0 px-2 py-1 text-[13px] leading-4 font-bold sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mr-1', colors)}>
-      {label}
-    </Badge>
-  )
+/** 복습 사유. 호박·빨강·인디고는 사유 글자에만 씁니다. */
+const REVIEW_REASONS = {
+  CONFIDENT_WRONG: { label: '확신 오답', color: 'text-caution' },
+  OVERDUE: { label: '기한 지남', color: 'text-wrong' },
+  DUE_TODAY: { label: '오늘 복습', color: 'text-review' },
 }
 
 interface BlockProps {
   title: string
-  count: number
   note?: string
   children: ReactNode
 }
 
-function Block({ title, count, note, children }: BlockProps) {
+function Block({ title, note, children }: BlockProps) {
   return (
     <section className="py-6 has-[ul]:pb-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 className="text-xl font-extrabold">{title}</h2>
-        <span className={cn(
-          'rounded-lg px-2 py-0.5 text-sm font-bold tabular-nums',
-          count === 0 ? 'bg-muted text-muted-foreground' : 'bg-brand-soft text-primary',
-        )}>
-          <span className="sr-only">목록에 표시된 문제 </span>{count}개
-        </span>
-      </div>
+      <h2 className="text-xl font-extrabold">{title}</h2>
       {note && <p className="mt-1 text-sm text-muted-foreground">{note}</p>}
       {children}
     </section>
@@ -432,33 +413,32 @@ function Rows({ children }: { children: ReactNode }) {
 }
 
 const ROW_ICONS = {
-  new: { icon: BookOpen, colors: 'bg-brand-soft text-primary' },
-  carryOver: { icon: Copy, colors: 'bg-mint-soft text-mint' },
-  review: { icon: RefreshCw, colors: 'bg-review-icon-soft text-review-icon' },
-  ungraded: { icon: ListChecks, colors: 'bg-ungraded-icon-soft text-ungraded-icon' },
+  new: { icon: BookOpen, colors: 'text-primary' },
+  carryOver: { icon: Copy, colors: 'text-mint' },
+  review: { icon: RefreshCw, colors: 'text-review-icon' },
+  ungraded: { icon: ListChecks, colors: 'text-ungraded-icon' },
 }
 
 interface RowProps {
   to: string
   kind: keyof typeof ROW_ICONS
   label: string
+  labelClassName?: string
   detail?: string
-  status?: ReactNode
   action: string
 }
 
-function Row({ to, kind, label, detail, status, action }: RowProps) {
+function Row({ to, kind, label, labelClassName, detail, action }: RowProps) {
   const { icon: Icon, colors } = ROW_ICONS[kind]
   return (
     <li>
       <Link to={to} className="-mx-3 flex items-center gap-3 rounded-[12px] p-3 hover:bg-muted">
-        <span className={cn('grid size-[38px] shrink-0 place-items-center rounded-full', colors)}>
-          <Icon className="size-4" aria-hidden="true" />
+        <span className={cn('grid size-6 shrink-0 place-items-center', colors)}>
+          <Icon className="size-5" aria-hidden="true" />
         </span>
-        <span className={cn('min-w-0 flex-1', status && 'flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:grid sm:grid-cols-[1fr_auto]')}>
-          <span className="block font-semibold break-words">{label}</span>
-          {status}
-          {detail && <span className="block basis-full text-sm text-muted-foreground">{detail}</span>}
+        <span className="min-w-0 flex-1">
+          <span className={cn('block font-semibold break-words', labelClassName)}>{label}</span>
+          {detail && <span className="block text-sm text-muted-foreground">{detail}</span>}
         </span>
         <span className="flex items-center gap-1 text-sm font-bold whitespace-nowrap text-primary">
           {action}

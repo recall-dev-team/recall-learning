@@ -151,7 +151,7 @@ function MeetingBody({ meeting, isLeader }: { meeting: Meeting; isLeader: boolea
           <p className="flex items-start gap-2 text-sm text-muted-foreground max-sm:col-span-full">
             <BookOpen aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mint" />
             <span>
-              <strong className="text-foreground">학습 범위 {meeting.totalQuestions}문제</strong> ·{' '}
+              <strong className="text-foreground">학습 범위</strong>{' '}
               {meeting.problemSets.map((problemSet) => `${problemSet.title} ${problemSet.questionCount}문제`).join(', ')}
             </span>
           </p>

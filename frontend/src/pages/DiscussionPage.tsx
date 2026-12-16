@@ -249,7 +249,7 @@ function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: Dis
   return (
     <section>
       <PageHeader
-        eyebrow={`${shown.title} · ${formatDay(shown.meetingDate)}`}
+        eyebrow={<>{shown.title}<span className="ml-3 font-medium text-muted-foreground">{formatDay(shown.meetingDate)}</span></>}
         title="토론"
         action={
           editable && loaded && onCompleted ? (
@@ -511,14 +511,13 @@ function AgendaRow({
       <div className="flex items-start justify-between gap-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-2">
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-3 text-lg font-extrabold">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-mint-soft text-mint">
-              <MessagesSquare aria-hidden="true" className="size-5" />
-            </span>
+            <MessagesSquare aria-hidden="true" className="mt-1 size-5 shrink-0 self-start text-primary" />
             <span className="min-w-0 break-words whitespace-pre-wrap">{question}</span>
           </p>
           <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] leading-6 text-muted-foreground tabular-nums sm:text-sm">
             <span>
-              확정 때 첫 풀이 <strong className="text-base text-primary">{snapshot.firstAttempts}명</strong> · 정답률{' '}
+              확정 때 첫 풀이 <strong className="text-base text-primary">{snapshot.firstAttempts}명</strong>
+              <span className="ml-3">정답률</span>{' '}
               <strong className={cn('whitespace-nowrap text-base', snapshot.firstAttempts > 0 && 'text-mint')}>
                 {snapshot.firstAttempts > 0 && (
                   <span
@@ -528,8 +527,8 @@ function AgendaRow({
                   />
                 )}
                 {rateText(snapshot.firstAttempts, snapshot.correctRate)}
-              </strong>{' '}
-              · 확신 오답 <strong className="text-base text-primary">{snapshot.confidentWrong}명</strong>
+              </strong>
+              <span className="ml-3">확신 오답</span> <strong className="text-base text-primary">{snapshot.confidentWrong}명</strong>
             </span>
             <Reasons reasons={snapshot.reasons} />
           </p>

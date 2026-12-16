@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 export function AnswerReview({ attempt }: { attempt: Attempt }) {
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
-      <TextBlock label={`내 답 · ${attempt.confidence === 'CONFIDENT' ? '확신' : '애매'}`}>{attempt.answer}</TextBlock>
+      <TextBlock label={<>내 답<span className="ml-2 font-medium text-muted-foreground">{attempt.confidence === 'CONFIDENT' ? '확신' : '애매'}</span></>}>{attempt.answer}</TextBlock>
       <Separator />
       <TextBlock label="정답" mint>{attempt.modelAnswer}</TextBlock>
       <Separator />
@@ -28,22 +28,24 @@ export function GradeButtons({ disabled, onGrade }: GradeButtonsProps) {
       <p className="font-bold">O 기준을 만족했나요? 채점은 한 번만 할 수 있어요.</p>
       <div className="grid grid-cols-2 gap-3">
         <Button
-          variant="choice"
+          variant="ghost"
           size="lg"
-          className="h-14 border-wrong-border bg-wrong-soft text-wrong hover:bg-wrong-hover active:bg-wrong-hover"
+          aria-label="X 틀렸어요"
+          className="h-16 text-5xl font-extrabold text-wrong hover:bg-transparent hover:text-wrong active:opacity-60"
           disabled={disabled}
           onClick={() => onGrade('X')}
         >
-          X 틀렸어요
+          X
         </Button>
         <Button
-          variant="choice"
+          variant="ghost"
           size="lg"
-          className="h-14 border-correct-border bg-correct-soft text-correct hover:bg-correct-hover active:bg-correct-hover"
+          aria-label="O 맞았어요"
+          className="h-16 text-5xl font-extrabold text-correct hover:bg-transparent hover:text-correct active:opacity-60"
           disabled={disabled}
           onClick={() => onGrade('O')}
         >
-          O 맞았어요
+          O
         </Button>
       </div>
     </div>

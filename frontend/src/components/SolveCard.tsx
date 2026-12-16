@@ -321,7 +321,7 @@ function AnswerForm({ answer, onAnswer, onFocus, busy, onSubmit }: AnswerFormPro
               'h-12',
               option.value === 'UNSURE'
                 ? 'border-unsure-border bg-unsure-soft text-unsure hover:bg-unsure-hover active:bg-unsure-hover disabled:border-unsure-disabled-border disabled:bg-unsure-disabled-bg disabled:text-unsure-disabled'
-                : 'bg-brand-soft hover:bg-confident-hover active:bg-confident-hover disabled:border-confident-disabled-border disabled:bg-confident-disabled-bg disabled:text-confident-disabled',
+                : 'hover:bg-confident-hover active:bg-confident-hover disabled:border-confident-disabled-border disabled:bg-confident-disabled-bg disabled:text-confident-disabled',
             )}
             disabled={busy || !answer.trim()}
             onClick={() => onSubmit(option.value)}

@@ -113,11 +113,11 @@
     --caution: #955e12;        /* 확신 오답 */
     --caution-soft: #faf1e2;
     /* 제출 전 확신도는 살구색과 인디고로 구분한다. */
-    --unsure: var(--primary);     /* 색 줄임: 애매해요도 인디고. 흰 면 + 인디고 글자, 확신해요는 연한 인디고 면 */
+    --unsure: var(--muted-foreground);   /* 애매해요: 슬레이트 회색 테두리와 글자. 확신해요(인디고)와 무게는 같고 색만 다름 */
     --unsure-soft: #ffffff;
-    --unsure-border: var(--input);
-    --unsure-hover: var(--brand-soft);
-    --confident-hover: #e2e0ff;
+    --unsure-border: var(--field-border);
+    --unsure-hover: var(--muted);
+    --confident-hover: var(--brand-soft);
     --unsure-disabled: #8583aa;
     --unsure-disabled-bg: #f7f7fd;
     --unsure-disabled-border: #e0dff3;

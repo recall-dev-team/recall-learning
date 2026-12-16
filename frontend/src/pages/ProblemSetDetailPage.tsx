@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toApiError } from '@/api/errors'
 import { fetchCurrentRangeQuestionIds, fetchRangeOptions } from '@/api/meetings'
@@ -32,8 +32,6 @@ interface QuestionRanges {
   current: Set<number>
   /** 지난 모임의 범위에 든 문제. 아직 어느 범위에도 들지 않은 문제(`remainingQuestionIds`)와 이번 범위를 뺀 나머지입니다. */
   past: Set<number>
-  /** 지난 범위를 알아냈는지. 모르면 범위에 든 문제를 가릴 수 없어, 쓰인 문제집의 모든 문제에 풀기를 둡니다. */
-  known: boolean
 }
 
 async function fetchQuestionRanges(studyId: number, problemSet: ProblemSetDetail): Promise<QuestionRanges> {
@@ -43,13 +41,13 @@ async function fetchQuestionRanges(studyId: number, problemSet: ProblemSetDetail
   ])
   const remaining = options?.find((option) => option.problemSetId === problemSet.id)?.remainingQuestionIds
   if (remaining === undefined) {
-    return { current, past: new Set(), known: false }
+    return { current, past: new Set() }
   }
   const past = problemSet.questions.map((question) => question.id).filter((id) => !current.has(id) && !remaining.includes(id))
-  return { current, past: new Set(past), known: true }
+  return { current, past: new Set(past) }
 }
 
-const NO_RANGES: QuestionRanges = { current: new Set(), past: new Set(), known: true }
+const NO_RANGES: QuestionRanges = { current: new Set(), past: new Set() }
 
 /**
  * 문제집 상세. 질문만 보여 주고 정답과 O 기준은 보여 주지 않습니다(docs/DOMAIN_RULES.md "문제집").
@@ -143,7 +141,7 @@ function Detail({ problemSet, inUse, ranges }: { problemSet: ProblemSetDetail; i
               {/* 좁은 화면에서는 문제 글이 칩에 밀려 좁아지지 않게 칩을 글 아래로 내립니다. */}
               <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
                 <p className="min-w-0 break-words whitespace-pre-line sm:flex-1">{question.question}</p>
-                {/* 옆의 풀기 링크와 같은 글씨로 두면 링크처럼 보여서, 목록의 "사용됨"과 같은 칩으로 상태임을 나타냅니다. */}
+                {/* 글씨만 두면 링크처럼 보여서, 목록의 "사용됨"과 같은 칩으로 상태임을 나타냅니다. */}
                 {inRange && (
                   <Badge variant="secondary" className="h-5 border-mint-border bg-mint-soft px-1.5 text-xs font-bold text-mint">
                     이번 범위
@@ -155,17 +153,6 @@ function Detail({ problemSet, inUse, ranges }: { problemSet: ProblemSetDetail; i
                   </Badge>
                 )}
               </div>
-              {/* 오늘 목록에는 복습 예정일이 된 문제만 나와서, 이미 푼 문제를 다시 풀 입구를 여기 둡니다.
-                  풀 수 있는 문제는 이번 범위와 지난 범위의 문제뿐이라(docs/DOMAIN_RULES.md "개인 학습") 그 문제에만 둡니다. */}
-              {(ranges.known ? inRange || ranges.past.has(question.id) : inUse) && (
-                <Link
-                  to={`/questions/${question.id}`}
-                  className="-my-2 flex shrink-0 items-center gap-1 rounded-lg p-2 text-sm font-bold whitespace-nowrap text-primary hover:bg-muted"
-                >
-                  풀기
-                  <ChevronRight aria-hidden="true" className="size-3.5" />
-                </Link>
-              )}
             </li>
           )
         })}

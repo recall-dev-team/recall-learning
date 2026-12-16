@@ -45,7 +45,7 @@ export function AccountPage() {
         {me.study && <Item label="역할" icon={BadgeCheck} mint>{me.study.role === 'LEADER' ? '스터디장' : '스터디원'}</Item>}
       </dl>
       <div className="mx-auto flex max-w-2xl flex-col items-end gap-2 pt-6">
-        <Button variant="outline" size="lg" className="text-wrong" onClick={() => void handleLogout()} disabled={loggingOut}>
+        <Button variant="outline" size="lg" className="border-wrong-border text-wrong hover:border-wrong hover:bg-wrong-hover aria-expanded:bg-wrong-hover aria-expanded:text-wrong" onClick={() => void handleLogout()} disabled={loggingOut}>
           <LogOut aria-hidden="true" /> 로그아웃
         </Button>
         {error && (

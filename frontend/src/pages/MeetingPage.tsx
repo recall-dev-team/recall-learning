@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { BookOpen, CalendarDays } from 'lucide-react'
 import { Link } from 'react-router'
 import { fetchAgenda, fetchQuestionStats, type AgendaItem, type QuestionStat } from '@/api/discussion'
@@ -120,7 +120,7 @@ function MeetingBody({ meeting, isLeader }: { meeting: Meeting; isLeader: boolea
   }
 
   return (
-    <div className="page-content flex flex-col gap-5 sm:gap-6">
+    <div className="page-content flex flex-col gap-10 md:gap-12">
       <section className="overflow-hidden rounded-2xl border border-mint-border bg-card shadow-summary">
         <header className="flex flex-wrap items-center gap-2 bg-mint-soft px-4 py-3 sm:px-5">
           <p className="text-xl font-extrabold text-mint">이번 모임</p>
@@ -152,7 +152,16 @@ function MeetingBody({ meeting, isLeader }: { meeting: Meeting; isLeader: boolea
             <BookOpen aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mint" />
             <span>
               <strong className="text-foreground">학습 범위</strong>{' '}
-              {meeting.problemSets.map((problemSet) => `${problemSet.title} ${problemSet.questionCount}문제`).join(', ')}
+              {/* 문제집 상세에서 범위 문제를 다시 풀 수 있어 문제집 이름을 링크로 둡니다. */}
+              {meeting.problemSets.map((problemSet, index) => (
+                <Fragment key={problemSet.id}>
+                  {index > 0 && ', '}
+                  <Link to={`/problem-sets/${problemSet.id}`} className="underline-offset-4 hover:text-primary hover:underline">
+                    {problemSet.title}
+                  </Link>{' '}
+                  {problemSet.questionCount}문제
+                </Fragment>
+              ))}
             </span>
           </p>
         </div>
@@ -183,6 +192,10 @@ function MeetingBody({ meeting, isLeader }: { meeting: Meeting; isLeader: boolea
  * 모임의 네 단계. 열 수 있는 단계는 테두리로 표시하고, 다음 행동 하나만 채움 버튼으로 강조합니다.
  * 토론은 모임 날짜 당일부터 열립니다. 모임에는 시작 시각이 없어 당일 0시부터로 봅니다.
  * 안건은 모임 전에도 확정할 수 있으므로(docs/DOMAIN_RULES.md "토론과 모임 완료") 구성원도 미리 보고 생각해 올 수 있게 목록을 펼쳐 둡니다.
+ * 안건·토론·완료 버튼은 모두 토론 화면으로 가므로, 같은 곳으로 가는 버튼이 겹치지 않게 지금 단계의 입구 하나만 둡니다.
+ * 안건이 정해진 뒤 모임 당일이 되면 안건 버튼을 뺍니다(다시 고르기는 토론 화면 아래 표에서). 토론 버튼은 결과가 다 모여도
+ * 결과를 고칠 수 있게 남겨 두고, 강조는 완료하러 가기로 넘깁니다.
+ * 스터디장의 안건 버튼은 토론 화면의 안건 고르기 표(`#select`)로 바로 내려가고, 완료하러 가기는 모임 완료 확인 창(`#complete`)을 바로 엽니다.
  */
 function Stages({ meeting, overview, isLeader }: { meeting: Meeting; overview: Overview; isLeader: boolean }) {
   const { progress, agenda, questionText } = overview
@@ -192,6 +205,8 @@ function Stages({ meeting, overview, isLeader }: { meeting: Meeting; overview: O
   const average = members.length === 0 ? 0 : members.reduce((sum, member) => sum + member.rate, 0) / members.length
   const hasAgenda = agenda.length > 0
   const allDiscussed = hasAgenda && resultCount === agenda.length
+  // 모임 완료는 모임 당일부터 됩니다. 결과를 미리 다 남겨도 그 전에는 완료 단계를 열지 않습니다.
+  const completable = meetingDay && allDiscussed
   const learned = me.remainingNew === 0
 
   // 다른 단계로 가는 링크는 그대로 두고, 지금 할 일 하나만 강조합니다.
@@ -243,11 +258,13 @@ function Stages({ meeting, overview, isLeader }: { meeting: Meeting; overview: O
       <Stage
         step={2}
         title="안건"
+        // 모임 당일에는 안건 버튼을 빼지만, 정해진 안건은 계속 보여 주므로 열린 단계로 둡니다.
+        active={isLeader || hasAgenda}
         status={hasAgenda ? `${agenda.length}문제` : '아직 정하지 않았어요'}
         action={
-          isLeader || hasAgenda ? (
+          (isLeader || hasAgenda) && !(meetingDay && hasAgenda) ? (
             <Button asChild size="lg" variant={primary === 'agenda' ? 'default' : 'outline'}>
-              <Link to="/meeting/discussion">
+              <Link to={isLeader ? '/meeting/discussion#select' : '/meeting/discussion'}>
                 {!isLeader ? '안건 자세히 보기' : hasAgenda ? '안건 다시 고르기' : '안건 고르기'}
               </Link>
             </Button>
@@ -263,9 +280,16 @@ function Stages({ meeting, overview, isLeader }: { meeting: Meeting; overview: O
         ) : (
           <ul className="mt-3 flex flex-col gap-1.5">
             {agenda.map((item) => (
-              <li key={item.questionId} className="flex items-start justify-between gap-3">
-                <span className="rounded-lg bg-mint-soft px-3 py-2 font-semibold break-keep text-mint">{questionText.get(item.questionId) ?? `문제 ${item.questionId}`}</span>
-                {item.result && <StatusText tone="muted">토론함</StatusText>}
+              // 토론 완료는 말풍선 바로 오른쪽 아래에 붙여, 어느 안건의 상태인지 한눈에 보이게 합니다.
+              <li key={item.questionId} className="flex items-end gap-1.5">
+                {/* 토론 전에 안건 문제를 다시 풀어 볼 수 있게 풀기 화면으로 갑니다. 다시 풀어도 첫 풀이 통계는 바뀌지 않습니다. */}
+                <Link
+                  to={`/questions/${item.questionId}`}
+                  className="rounded-lg bg-mint-soft px-3 py-2 font-semibold break-keep text-mint transition-colors hover:bg-mint-soft/60 hover:underline hover:underline-offset-4"
+                >
+                  {questionText.get(item.questionId) ?? `문제 ${item.questionId}`}
+                </Link>
+                {item.result && <span className="shrink-0 pb-0.5 text-xs font-bold text-muted-foreground">토론 완료</span>}
               </li>
             ))}
           </ul>
@@ -290,11 +314,11 @@ function Stages({ meeting, overview, isLeader }: { meeting: Meeting; overview: O
       <Stage
         step={4}
         title="완료"
-        status={allDiscussed ? (isLeader ? '완료할 수 있어요' : '결과가 다 모였어요') : undefined}
+        status={completable ? (isLeader ? '완료할 수 있어요' : '결과가 다 모였어요') : undefined}
         action={
-          isLeader && allDiscussed ? (
+          isLeader && completable ? (
             <Button asChild size="lg" variant={primary === 'complete' ? 'default' : 'outline'}>
-              <Link to="/meeting/discussion">완료하러 가기</Link>
+              <Link to="/meeting/discussion#complete">완료하러 가기</Link>
             </Button>
           ) : undefined
         }
@@ -314,11 +338,12 @@ interface StageProps {
   title: string
   status?: string
   action?: ReactNode
+  /** 버튼 없이도 열린 단계로 보일지. 기본은 버튼이 있을 때입니다. */
+  active?: boolean
   children?: ReactNode
 }
 
-function Stage({ step, title, status, action, children }: StageProps) {
-  const active = Boolean(action)
+function Stage({ step, title, status, action, active = Boolean(action), children }: StageProps) {
   return (
     <li className="relative flex gap-2.5 pb-4 last:pb-0 before:absolute before:top-7 before:left-3.5 before:h-full before:w-0.5 before:-translate-x-1/2 before:bg-indigo-light last:before:hidden sm:gap-4 sm:before:top-10.5">
       <span className={cn(

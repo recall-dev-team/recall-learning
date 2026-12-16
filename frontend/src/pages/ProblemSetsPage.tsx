@@ -110,7 +110,7 @@ function ProblemSetList({ state, onRetry }: { state: LoadState; onRetry: () => v
             <TableCell className="text-center">
               {problemSet.inUse ? (
                 <Badge variant="secondary" className="h-6 border-mint-border bg-mint-soft px-1.5 text-sm font-bold text-mint">
-                  사용 중
+                  사용됨
                 </Badge>
               ) : (
                 <StatusText tone="muted">대기</StatusText>

@@ -29,7 +29,8 @@ const ANSWER_MAX_LENGTH = 1000
 /** 카드에서 풀 문제. 채점 전 풀이가 있으면 답 쓰기를 건너뛰고 채점부터 합니다. */
 export type SolveTarget =
   | { kind: 'attempt'; attemptId: number; questionId: number }
-  | { kind: 'question'; questionId: number; label: string }
+  /** `tag`가 있으면 `label` 앞에 구분선과 함께 붙입니다(예: 이월 | 문제집 이름). */
+  | { kind: 'question'; questionId: number; label: string; tag?: string }
 
 interface TodayCardProps {
   target: SolveTarget
@@ -93,6 +94,12 @@ export function SolveCard(props: SolveCardProps) {
             {heading}
           </span>
           <p className="min-w-0 text-sm font-semibold break-words text-foreground sm:text-base">
+            {target?.kind === 'question' && target.tag && (
+              <>
+                {target.tag}
+                <span aria-hidden="true" className="mx-2 inline-block h-3 w-px bg-primary/30 align-[-1px]" />
+              </>
+            )}
             {label}
           </p>
           {today && (

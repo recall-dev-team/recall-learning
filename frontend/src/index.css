@@ -208,6 +208,10 @@
   * {
     @apply border-border outline-ring/50 tracking-[-0.025em];
   }
+  /* 긴 화면에만 스크롤바가 생기면 화면 폭이 달라져 메뉴와 본문이 좌우로 밀립니다. 스크롤바 자리를 늘 비워 둡니다. */
+  html {
+    scrollbar-gutter: stable;
+  }
   body {
     @apply bg-background text-foreground;
     /* 한글은 단어 중간에서 끊지 않고, 띄어쓰기 없이 긴 글은 넘치지 않게 끊습니다. */
@@ -299,6 +303,37 @@
 @utility pressable {
   @media (prefers-reduced-motion: no-preference) {
     @apply transition-transform duration-150 active:scale-[0.98];
+  }
+}
+
+/*
+ * 표에서 고른 줄의 테두리. 칸마다 위치를 잡은 상자(::after)를 겹쳐 그립니다.
+ * outline은 둥글게 할 수 없어 마지막 줄이 카드의 둥근 모서리에 잘리고, 줄(tr)에 겹친 ::after는 Chrome이 빈 열로 계산해 표 오른쪽이 빕니다.
+ * 칸 안쪽 그림자는 표의 접힌 테두리(border-collapse)가 그 위에 그려져 배율에 따라 선이 사라집니다. 위치를 잡은 상자는 테두리보다 위에 그려집니다.
+ * 상자를 위아래로 1px씩 늘려 이웃 줄과 나누는 회색 선을 덮습니다. 붙어 있는 두 줄을 고르면 두 상자의 선이 같은 자리에 겹쳐 한 줄로 보입니다.
+ * 좁은 화면에서 뒤 칸이 숨는 표는 그때 오른쪽 끝이 되는 칸에 `data-row-end-narrow`를 붙입니다.
+ */
+@utility row-selected {
+  & > td {
+    position: relative;
+  }
+  & > td::after {
+    content: '';
+    position: absolute;
+    inset: -1px 0;
+    pointer-events: none;
+    border: 0 solid var(--color-primary);
+    border-block-width: 1px;
+  }
+  & > td:first-child::after { border-left-width: 1px; }
+  & > td:last-child::after { border-right-width: 1px; }
+  /* 마지막 줄은 표를 감싼 카드 밖으로 나가 잘리지 않게 아래로 늘리지 않고, 카드 안쪽 곡률에 맞춰 둥글게 합니다. */
+  &:last-child > td::after { bottom: 0; }
+  &:last-child > td:first-child::after { border-bottom-left-radius: calc(var(--radius-2xl) - 1px); }
+  &:last-child > td:last-child::after { border-bottom-right-radius: calc(var(--radius-2xl) - 1px); }
+  @media (width < 48rem) {
+    & > td[data-row-end-narrow]::after { border-right-width: 1px; }
+    &:last-child > td[data-row-end-narrow]::after { border-bottom-right-radius: calc(var(--radius-2xl) - 1px); }
   }
 }
 

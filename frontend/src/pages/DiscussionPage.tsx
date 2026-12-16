@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Clock, MessagesSquare, UsersRound } from 'lucide-react'
-import { Link } from 'react-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowLeft, Clock, MessagesSquare, UsersRound } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router'
 import {
   completeMeeting,
   confirmAgenda,
@@ -174,6 +174,17 @@ function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: Dis
   const [refreshing, setRefreshing] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const meetingId = meeting.id
+  const { hash } = useLocation()
+  const navigate = useNavigate()
+  const scrolledToHash = useRef(false)
+
+  // 스터디 화면의 안건 고르기 버튼은 `#select`로 들어옵니다. 표는 불러온 뒤에 그려지므로 처음 불러왔을 때 한 번만 그 자리로 내립니다.
+  useEffect(() => {
+    if (loaded && !scrolledToHash.current && hash === '#select') {
+      scrolledToHash.current = true
+      document.getElementById('select')?.scrollIntoView({ block: 'start' })
+    }
+  }, [loaded, hash])
 
   useEffect(() => {
     let cancelled = false
@@ -249,11 +260,30 @@ function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: Dis
   return (
     <section>
       <PageHeader
-        eyebrow={<>{shown.title}<span className="ml-3 font-medium text-muted-foreground">{formatDay(shown.meetingDate)}</span></>}
+        // 문제집 상세처럼 머리 위에 돌아가는 링크를 둡니다. 스터디 화면에서 들어오는 화면이라 그곳으로 돌아갑니다.
+        eyebrow={
+          <div className="flex flex-wrap items-center gap-x-3">
+            <Link to="/study" className="inline-flex shrink-0 items-center gap-1 text-primary hover:underline">
+              <ArrowLeft aria-hidden="true" className="size-4" />스터디
+            </Link>
+            <span className="font-medium text-muted-foreground">
+              {shown.title}
+              <span className="ml-3">{formatDay(shown.meetingDate)}</span>
+            </span>
+          </div>
+        }
         title="토론"
         action={
           editable && loaded && onCompleted ? (
-            <CompleteButton meeting={shown} agendaCount={loaded.data.agenda.length} blocker={blocker} onCompleted={onCompleted} />
+            <CompleteButton
+              meeting={shown}
+              agendaCount={loaded.data.agenda.length}
+              blocker={blocker}
+              onCompleted={onCompleted}
+              // 스터디 화면의 완료하러 가기는 `#complete`로 들어와 확인 창을 바로 엽니다. 새로고침이나 뒤로 가기로 다시 열리지 않게 주소에서 지웁니다.
+              openOnArrival={hash === '#complete'}
+              onArrivalHandled={() => void navigate({ hash: '' }, { replace: true })}
+            />
           ) : undefined
         }
       />
@@ -279,7 +309,7 @@ function Discussion({ studyId, meeting, isLeader, completion, onCompleted }: Dis
           }
         />
       ) : loaded ? (
-        <div className="flex flex-col gap-8 pt-4">
+        <div className="flex flex-col gap-10 pt-4 md:gap-12">
           {completion && <CompletionSummary completion={completion} questionText={questionText} />}
           <AgendaSection
             meetingId={meetingId}
@@ -322,14 +352,28 @@ function CompleteButton({
   agendaCount,
   blocker,
   onCompleted,
+  openOnArrival = false,
+  onArrivalHandled,
 }: {
   meeting: Meeting
   agendaCount: number
   blocker: string | null
   onCompleted: (completion: MeetingCompletion) => void
+  /** 처음 그릴 때 확인 창을 엽니다. 완료할 수 없으면(blocker) 열지 않습니다. */
+  openOnArrival?: boolean
+  onArrivalHandled?: () => void
 }) {
   const [completing, setCompleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState(openOnArrival && blocker === null)
+
+  useEffect(() => {
+    if (openOnArrival) {
+      onArrivalHandled?.()
+    }
+    // 처음 그릴 때 한 번만 처리합니다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const complete = async () => {
     setCompleting(true)
@@ -344,7 +388,7 @@ function CompleteButton({
 
   return (
     <div className="flex flex-row-reverse flex-wrap items-center gap-2 sm:shrink-0 sm:flex-col sm:items-end">
-      <AlertDialog>
+      <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogTrigger asChild>
           <Button size="sm" className="px-3 text-sm" aria-describedby={blocker ? 'complete-blocker' : undefined} disabled={blocker !== null || completing}>
             {completing ? '완료하는 중...' : '모임 완료'}
@@ -355,7 +399,7 @@ function CompleteButton({
             <AlertDialogTitle>모임을 완료할까요?</AlertDialogTitle>
             <AlertDialogDescription>
               안건 {agendaCount}개의 결과로 모임을 마쳐요. 완료하면 안건과 결과를 바꿀 수 없고, 안건 문제의 공동 복습일이
-              당겨져요.
+              당겨져요. 완료한 뒤에는 이 결과를 다시 볼 수 없으니, 필요하면 완료 전에 따로 남겨 두세요.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -390,6 +434,10 @@ function CompletionSummary({
             <Clock aria-hidden="true" className="size-3.5" />
             {dateTimeFormat.format(new Date(completion.completedAt))} 완료
           </p>
+          {/* 완료한 모임을 다시 불러오는 API가 없어, 이 요약은 완료 응답으로만 보여 줍니다. */}
+          <p className="mt-2 text-sm font-semibold text-caution motion-safe:animate-rise motion-safe:[animation-delay:90ms]">
+            이 화면을 떠나면 다시 볼 수 없어요.
+          </p>
         </div>
       </div>
       <h3 className="mx-5 mt-5 text-lg font-extrabold motion-safe:animate-rise motion-safe:[animation-delay:120ms] sm:mx-9">공동 복습이 당겨진 인원</h3>
@@ -398,7 +446,8 @@ function CompletionSummary({
           <li key={item.questionId} className="flex items-start justify-between gap-4 py-3">
             <span className="font-semibold">{questionText(item.questionId)}</span>
             <span className="number-highlight shrink-0">
-              <UsersRound aria-hidden="true" className="mr-1 inline size-4" />{item.affectedMembers}명
+              <UsersRound aria-hidden="true" className="mr-1 inline size-4" />{item.affectedMembers}
+              <span className="ml-0.5">명</span>
             </span>
           </li>
         ))}
@@ -426,7 +475,10 @@ function AgendaSection({
     <section>
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="text-xl font-extrabold">안건</h2>
-        <p className="number-highlight">{agenda.length}개</p>
+        <p className="number-highlight">
+          {agenda.length}
+          <span className="ml-0.5">개</span>
+        </p>
       </div>
       {agenda.length === 0 ? (
         <Empty
@@ -467,10 +519,48 @@ function AgendaSection({
  */
 const NO_CONCLUSION = '별도 결론 없이 토론함'
 
+/** 되돌릴 수 없는 일을 하기 전에 확인을 한 번 받는 작은 버튼. */
+function ConfirmButton({
+  label,
+  disabled,
+  title,
+  description,
+  action,
+  onConfirm,
+}: {
+  label: string
+  disabled: boolean
+  title: string
+  description: string
+  action: string
+  onConfirm: () => void
+}) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="outline" size="sm" className="border-border text-muted-foreground" disabled={disabled}>
+          {label}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>취소</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>{action}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
 /**
- * 안건 한 줄. 결과가 없는 안건은 결과를 적는 것 말고도 두 가지로 바로 넘길 수 있습니다.
- * - 결론 없음: 토론은 했지만 정리할 결론이 없을 때. 정해 둔 결론으로 결과를 저장합니다. 결과가 없던 안건이라 O 기준은 그대로입니다.
- * - 토론 못 함: 시간이 없어 다루지 못했을 때. 이 문제만 빼고 안건을 다시 확정합니다(docs/DOMAIN_RULES.md "토론과 모임 완료").
+ * 안건 한 줄. 결과가 없는 안건은 결과를 적거나, 시간이 없어 다루지 못했으면 토론 못 함으로 이 문제만 빼고 안건을 다시 확정합니다
+ * (docs/DOMAIN_RULES.md "토론과 모임 완료"). 결론이 없을 때는 결과 적기 안에서 정해 둔 결론을 채워 저장합니다.
+ * 결과를 남긴 뒤에도 O 기준을 바꾸지 않았으면 안건에서 뺄 수 있습니다. 기준을 바꾼 안건은 서버가 빼기를 막으므로
+ * (바뀐 근거가 기록에서 사라짐) 버튼을 두지 않습니다.
  */
 function AgendaRow({
   meetingId,
@@ -503,7 +593,6 @@ function AgendaRow({
       setBusy(false)
     }
   }
-  const saveNoConclusion = () => run(async () => onSaved(await saveAgendaResult(meetingId, item.questionId, { conclusion: NO_CONCLUSION })))
 
   return (
     <li className="flex flex-col gap-3 card-surface p-4 sm:p-5">
@@ -536,38 +625,34 @@ function AgendaRow({
         </div>
         {editable && !editing && (
           // 결과를 남기는 세 가지 방법을 한자리에 둡니다. 결과 적기가 기본이고, 나머지 둘은 결론이 없거나 다루지 못했을 때 씁니다.
-          <div className="flex shrink-0 flex-col items-end gap-2 max-sm:flex-row max-sm:flex-wrap max-sm:justify-end">
+          // 넓은 화면에서는 버튼을 세로로 쌓고 같은 너비로 늘립니다. 최소 너비는 가장 긴 버튼(안건에서 빼기)에 맞춰 카드끼리도 같게 합니다.
+          <div className="flex shrink-0 flex-col items-stretch gap-2 sm:min-w-24 max-sm:flex-row max-sm:flex-wrap max-sm:justify-end">
             <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
               {result ? '결과 수정' : '결과 적기'}
             </Button>
-            {!result && (
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <Button variant="outline" size="sm" className="border-border text-muted-foreground" disabled={busy} onClick={() => void saveNoConclusion()}>
-                  결론 없음
-                </Button>
-                {onSkip && (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="outline" size="sm" className="border-border text-muted-foreground" disabled={busy}>
-                        토론 못 함
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>이 문제를 안건에서 뺄까요?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          토론하지 못한 문제는 안건에서 빼고 완료해요. 빼면 이 문제는 공동 복습일이 당겨지지 않아요. 남은 안건 중 결과가
-                          없는 것은 통계를 지금 숫자로 새로 저장해요.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>취소</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => void run(onSkip)}>안건에서 빼기</AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                )}
-              </div>
+            {!result ? (
+              onSkip && (
+                <ConfirmButton
+                  label="토론 못 함"
+                  disabled={busy}
+                  title="이 문제를 안건에서 뺄까요?"
+                  description="토론하지 못한 문제는 안건에서 빼고 완료해요. 빼면 이 문제는 공동 복습일이 당겨지지 않아요. 남은 안건 중 결과가 없는 것은 통계를 지금 숫자로 새로 저장해요."
+                  action="안건에서 빼기"
+                  onConfirm={() => void run(onSkip)}
+                />
+              )
+            ) : (
+              onSkip &&
+              !result.criterionChanged && (
+                <ConfirmButton
+                  label="안건에서 빼기"
+                  disabled={busy}
+                  title="이 문제를 안건에서 뺄까요?"
+                  description="남긴 결론도 함께 지워져요. 빼면 이 문제는 공동 복습일이 당겨지지 않아요. 남은 안건 중 결과가 없는 것은 통계를 지금 숫자로 새로 저장해요."
+                  action="안건에서 빼기"
+                  onConfirm={() => void run(onSkip)}
+                />
+              )
             )}
           </div>
         )}
@@ -678,7 +763,20 @@ function ResultForm({
       }}
     >
       <div className="flex flex-col gap-2">
-        <Label className="text-base font-bold" htmlFor={conclusionId}>결론</Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label className="text-base font-bold" htmlFor={conclusionId}>결론</Label>
+          {/* 토론은 했지만 정리할 결론이 없을 때 정해 둔 결론을 채웁니다. 저장은 다른 결과와 같이 저장 버튼으로 합니다. */}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="border-border text-muted-foreground"
+            disabled={saving || conclusion === NO_CONCLUSION}
+            onClick={() => setConclusion(NO_CONCLUSION)}
+          >
+            결론 없음
+          </Button>
+        </div>
         <Textarea id={conclusionId} value={conclusion} onChange={(event) => setConclusion(event.target.value)} />
       </div>
       <div className="flex flex-col gap-2">
@@ -808,7 +906,7 @@ function SelectSection({
   const rows = [...candidates, ...visibleOthers]
 
   return (
-    <section className="flex flex-col gap-4">
+    <section id="select" className="flex scroll-mt-4 flex-col gap-4">
       <div>
         <h2 className="text-xl font-extrabold">{editable ? '안건 고르기' : '학습 범위 첫 풀이 통계'}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -884,7 +982,8 @@ function QuestionTable({ rows, selection }: { rows: (QuestionStat & { reasons?: 
           return (
             <TableRow
               key={row.questionId}
-              className={cn('h-16', selection?.selected.has(row.questionId) && 'bg-accent text-primary outline -outline-offset-1 outline-primary hover:bg-accent')}
+              className={cn('h-16', selection?.selected.has(row.questionId) && 'row-selected bg-accent text-primary hover:bg-accent')}
+              data-selected={selection?.selected.has(row.questionId) || undefined}
             >
               {selection && (
                 <TableCell className="pl-4 sm:pl-5">
@@ -897,7 +996,8 @@ function QuestionTable({ rows, selection }: { rows: (QuestionStat & { reasons?: 
                   />
                 </TableCell>
               )}
-              <TableCell className={cn('py-4 pr-4 wrap-anywhere whitespace-normal', !selection && 'pl-4 sm:pl-5')}>
+              {/* 좁은 화면에서는 뒤의 통계 칸이 숨어 이 칸이 줄의 오른쪽 끝입니다(`row-selected` 참고). */}
+              <TableCell data-row-end-narrow className={cn('py-4 pr-4 wrap-anywhere whitespace-normal', !selection && 'pl-4 sm:pl-5')}>
                 {selection ? (
                   <label htmlFor={checkboxId} className="font-semibold break-words">
                     {row.question}

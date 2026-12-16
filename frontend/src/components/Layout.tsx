@@ -42,7 +42,13 @@ export function Layout() {
               }
             >
               <item.icon aria-hidden="true" className="size-5" />
-              {item.label}
+              {/* 고른 메뉴만 굵게 하면 글자 너비가 바뀌어 메뉴들이 밀립니다. 보이지 않는 굵은 글자를 겹쳐 두어 늘 굵은 너비를 차지하게 합니다. */}
+              <span className="grid">
+                <span className="col-start-1 row-start-1">{item.label}</span>
+                <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-extrabold">
+                  {item.label}
+                </span>
+              </span>
             </NavLink>
           ))}
         </nav>

@@ -570,7 +570,7 @@ function RangeCard({ total, locked = false, children }: { total: number; locked?
           {!locked && '고른 문제'}
           <span className={cn('rounded-lg px-2.5 py-0.5 text-primary-foreground', total > MAX_RANGE ? 'bg-wrong' : 'bg-mint')}>
             <strong className="text-xl font-extrabold">{total}</strong>
-            {locked ? '문제' : ` / ${MAX_RANGE}`}
+            {locked ? <span className="ml-1">문제</span> : ` / ${MAX_RANGE}`}
           </span>
         </p>
       </header>

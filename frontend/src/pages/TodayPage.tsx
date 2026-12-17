@@ -356,7 +356,9 @@ function TodayLists({ initial, questions }: { initial: TodayLearning; questions?
 /** 모임까지 남은 날과 오늘의 진행. 넓은 화면에서는 오른쪽에, 좁은 화면에서는 맨 위에 둡니다. */
 function Summary({ today }: { today: TodayLearning }) {
   const { meeting, newLearning, carryOver, review } = today
-  const recommended = newLearning?.recommendedToday ?? null
+  // 모임 당일과 그 뒤에는 서버가 권장량을 주지 않습니다(남은 날이 0일). 당일에도 새 학습은 풀 수 있으므로
+  // 남은 날을 하루로 보고 아침에 남은 문제 전부(오늘 푼 수 + 남은 수)를 권장량으로 둡니다. 서버 계산과 같은 방식입니다.
+  const recommended = newLearning ? (newLearning.recommendedToday ?? newLearning.doneToday + newLearning.remaining) : null
 
   return (
     <aside className="overflow-hidden rounded-2xl border border-correct-border bg-card px-4 pb-2 shadow-summary md:col-start-2 md:row-start-1 md:self-start md:px-5 md:pb-5">

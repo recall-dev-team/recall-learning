@@ -335,6 +335,8 @@ class ProblemSetControllerTest {
         assertThat(ProblemSetController.MAX_UPLOAD_BYTES).isEqualTo(1024 * 1024);
         assertThat(guide.get("format").asString()).contains("100자", "1~200개", "65,535바이트", "1MB");
         assertThat(guide.get("prompt").asString()).contains("1~200개", "100자");
+        // 올리기 화면은 파일만 받으므로 LLM에 .json 파일로 답하게 한다
+        assertThat(guide.get("prompt").asString()).contains(".json 파일");
         // 예시는 그대로 올릴 수 있다
         String example = jsonMapper.writeValueAsString(
                 jsonMapper.treeToValue(guide.get("example"), UploadProblemSetRequest.class));

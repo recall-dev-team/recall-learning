@@ -14,7 +14,8 @@ public enum StudyErrorCode implements ErrorCode {
     NOT_STUDY_MEMBER(HttpStatus.FORBIDDEN, "스터디 구성원만 할 수 있습니다."),
     NOT_STUDY_LEADER(HttpStatus.FORBIDDEN, "스터디장만 할 수 있습니다."),
     ALREADY_IN_STUDY(HttpStatus.BAD_REQUEST, "이미 스터디에 속해 있습니다."),
-    INVALID_INVITE_CODE(HttpStatus.NOT_FOUND, "초대 코드가 올바르지 않습니다.");
+    INVALID_INVITE_CODE(HttpStatus.NOT_FOUND, "초대 코드가 올바르지 않습니다."),
+    JOIN_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "가입 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.");
 
     private final HttpStatus status;
     private final String message;

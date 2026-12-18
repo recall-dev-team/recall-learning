@@ -1,14 +1,18 @@
 package com.recall.study.presentation;
 
+import com.recall.global.error.ErrorResponse;
+import com.recall.study.application.JoinRateLimitedException;
 import com.recall.study.application.StudyService;
 import com.recall.study.application.dto.CreateStudyRequest;
 import com.recall.study.application.dto.JoinStudyRequest;
 import com.recall.study.application.dto.StudyDetailResponse;
 import com.recall.study.application.dto.StudyResponse;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,5 +46,13 @@ public class StudyController {
     @GetMapping("/{studyId}")
     public StudyDetailResponse get(@AuthenticationPrincipal Long userId, @PathVariable Long studyId) {
         return studyService.getDetail(userId, studyId);
+    }
+
+    /** 가입 요청 한도를 넘으면 다시 시도할 수 있을 때까지 남은 초를 {@code Retry-After}에 담습니다. */
+    @ExceptionHandler(JoinRateLimitedException.class)
+    public ResponseEntity<ErrorResponse> handleJoinRateLimited(JoinRateLimitedException e) {
+        return ResponseEntity.status(e.getErrorCode().status())
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(e.getRetryAfterSeconds()))
+                .body(ErrorResponse.of(e.getErrorCode()));
     }
 }

@@ -35,4 +35,10 @@ class StudyErrorCodeTest {
         assertThat(StudyErrorCode.INVALID_INVITE_CODE.status()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(StudyErrorCode.INVALID_INVITE_CODE.code()).isEqualTo("INVALID_INVITE_CODE");
     }
+
+    @Test
+    void joinRateLimitedIsTooManyRequests() {
+        assertThat(StudyErrorCode.JOIN_RATE_LIMITED.status()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(StudyErrorCode.JOIN_RATE_LIMITED.code()).isEqualTo("JOIN_RATE_LIMITED");
+    }
 }

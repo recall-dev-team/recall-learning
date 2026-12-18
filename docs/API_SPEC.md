@@ -46,6 +46,7 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
 | 404 | 없는 대상. 다른 스터디의 자료처럼 존재를 숨기는 경우 포함 |
 | 405 | 지원하지 않는 메서드 (`Allow` 헤더 포함) |
 | 415 | 지원하지 않는 `Content-Type` |
+| 429 | 요청이 너무 많음. `Retry-After` 헤더에 다시 시도할 수 있을 때까지 남은 초 |
 | 500 | 처리하지 못한 오류. 예외 내용은 응답에 넣지 않는다 |
 
 - 클라이언트는 HTTP 상태가 아니라 `code`로 구분한다. 코드 목록은 `global/error/GlobalErrorCode`와 도메인별 `*ErrorCode`가 정본이다.
@@ -101,6 +102,8 @@ OAuth 2.0 소셜 로그인 + JWT. 서버는 세션을 쓰지 않는다. `/api/**
 ```
 
 200, 응답은 `GET /api/studies/{studyId}`와 같다.
+
+- 같은 계정이 요청을 너무 많이 보내면 429와 `Retry-After`
 
 ### GET /api/studies/{studyId}
 

@@ -51,12 +51,14 @@ public class StudyService {
     private final StudyMemberRepository studyMemberRepository;
     private final InviteCodeGenerator inviteCodeGenerator;
     private final UserProfileReader userProfileReader;
+    private final StudyJoinRateLimiter joinRateLimiter;
     private final TransactionTemplate tx;
 
     public StudyService(StudyRepository studyRepository, StudyMemberRepository studyMemberRepository,
             InviteCodeGenerator inviteCodeGenerator, UserProfileReader userProfileReader,
-            PlatformTransactionManager transactionManager) {
+            StudyJoinRateLimiter joinRateLimiter, PlatformTransactionManager transactionManager) {
         this.studyRepository = studyRepository;
+        this.joinRateLimiter = joinRateLimiter;
         this.studyMemberRepository = studyMemberRepository;
         this.inviteCodeGenerator = inviteCodeGenerator;
         this.userProfileReader = userProfileReader;
@@ -84,11 +86,17 @@ public class StudyService {
     /**
      * 초대 코드로 가입합니다. 코드는 앞뒤 공백을 지우고 대문자로 바꿔 찾습니다.
      * 같은 코드로 동시에 들어온 중복 요청도 진 쪽은 400 {@code ALREADY_IN_STUDY}입니다.
+     * 다른 검사보다 먼저 계정별 가입 요청 횟수를 확인합니다({@link StudyJoinRateLimiter}).
      *
+     * @throws JoinRateLimitedException 가입 요청 한도를 넘으면 429 {@code JOIN_RATE_LIMITED}
      * @throws BusinessException 이미 스터디에 속해 있으면 400 {@code ALREADY_IN_STUDY},
      *         없는 코드면 404 {@code INVALID_INVITE_CODE}
      */
     public StudyDetailResponse join(Long userId, JoinStudyRequest request) {
+        long retryAfterSeconds = joinRateLimiter.retryAfterSeconds(userId);
+        if (retryAfterSeconds > 0) {
+            throw new JoinRateLimitedException(retryAfterSeconds);
+        }
         String inviteCode = InviteCodeGenerator.normalize(request.inviteCode());
         return withRetry(() -> {
             try {

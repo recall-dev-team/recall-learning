@@ -1,9 +1,11 @@
 package com.recall.study.presentation;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -113,6 +115,22 @@ class StudyControllerTest {
         join(data.insertUser(), "ZZZZZZ")
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("INVALID_INVITE_CODE"));
+    }
+
+    /** 한도를 넘은 6번째 요청은 가입 처리 전에 막혀 404 대신 429를 받습니다. 다른 계정은 영향을 받지 않습니다. */
+    @Test
+    void sixthJoinWithinMinuteReturns429WithRetryAfter() throws Exception {
+        long userId = data.insertUser();
+        for (int i = 0; i < 5; i++) {
+            join(userId, "ZZZZZZ").andExpect(status().isNotFound());
+        }
+
+        join(userId, "ZZZZZZ")
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string(HttpHeaders.RETRY_AFTER, matchesPattern("[1-9][0-9]*")))
+                .andExpect(jsonPath("$.code").value("JOIN_RATE_LIMITED"));
+
+        join(data.insertUser(), "ZZZZZZ").andExpect(status().isNotFound());
     }
 
     @Test

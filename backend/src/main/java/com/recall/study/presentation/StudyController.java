@@ -1,17 +1,18 @@
 package com.recall.study.presentation;
 
-import com.recall.study.application.StudyService;
-import com.recall.study.application.StudyJoinRateLimiter;
 import com.recall.global.error.ErrorResponse;
-import org.springframework.web.bind.annotation.ExceptionHandler;
+import com.recall.study.application.JoinRateLimitedException;
+import com.recall.study.application.StudyService;
 import com.recall.study.application.dto.CreateStudyRequest;
 import com.recall.study.application.dto.JoinStudyRequest;
 import com.recall.study.application.dto.StudyDetailResponse;
 import com.recall.study.application.dto.StudyResponse;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,10 +27,7 @@ public class StudyController {
 
     private final StudyService studyService;
 
-    private final StudyJoinRateLimiter limiter;
-
-    public StudyController(StudyService studyService, StudyJoinRateLimiter limiter) {
-        this.limiter = limiter;
+    public StudyController(StudyService studyService) {
         this.studyService = studyService;
     }
 
@@ -39,28 +37,22 @@ public class StudyController {
         return ResponseEntity.status(HttpStatus.CREATED).body(studyService.create(userId, request));
     }
 
-    private static final class TooManyJoins extends RuntimeException {
-        final long seconds;
-        TooManyJoins(long seconds) { this.seconds = seconds; }
-    }
-
-    @ExceptionHandler(TooManyJoins.class)
-    ResponseEntity<ErrorResponse> limited(TooManyJoins error) {
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                .header("Retry-After", Long.toString(error.seconds))
-                .body(new ErrorResponse("JOIN_RATE_LIMITED", "잠시 후 다시 시도해 주세요.", java.util.List.of()));
-    }
-
     @PostMapping("/join")
     public StudyDetailResponse join(@AuthenticationPrincipal Long userId,
             @Valid @RequestBody JoinStudyRequest request) {
-        long wait = limiter.retryAfterSeconds(userId);
-        if (wait > 0) throw new TooManyJoins(wait);
         return studyService.join(userId, request);
     }
 
     @GetMapping("/{studyId}")
     public StudyDetailResponse get(@AuthenticationPrincipal Long userId, @PathVariable Long studyId) {
         return studyService.getDetail(userId, studyId);
+    }
+
+    /** 가입 요청 한도를 넘으면 다시 시도할 수 있을 때까지 남은 초를 {@code Retry-After}에 담습니다. */
+    @ExceptionHandler(JoinRateLimitedException.class)
+    public ResponseEntity<ErrorResponse> handleJoinRateLimited(JoinRateLimitedException e) {
+        return ResponseEntity.status(e.getErrorCode().status())
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(e.getRetryAfterSeconds()))
+                .body(ErrorResponse.of(e.getErrorCode()));
     }
 }

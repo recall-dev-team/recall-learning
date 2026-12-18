@@ -54,6 +54,11 @@ public class StudyJoinRateLimiter {
                 timer.currentTimeNanos() - state.last >= 2 * MINUTE ? null : state));
     }
 
+    /** 제한 상태를 들고 있는 계정 수. 정리 동작을 테스트에서 확인할 때 씁니다. */
+    int trackedUsers() {
+        return users.size();
+    }
+
     private class State {
         long last;
         final Bucket bucket = Bucket.builder().withCustomTimePrecision(timer).addLimit(limit).build();
